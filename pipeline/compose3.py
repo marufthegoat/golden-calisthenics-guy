@@ -15,6 +15,7 @@ FX,FY=float(os.environ.get('FX','620')),float(os.environ.get('FY','300'))
 t=(yy/H)[...,None]
 
 BGP={'blue':dict(a=[112,64,20],b=[132,82,30],glow=[200,150,90],vig=[45,22,6],fl=[215,170,120],dot=[60,30,8]),
+     'charcoal_dark':dict(a=[45,44,43],b=[55,54,53],glow=[104,102,100],vig=[18,18,18],fl=[150,148,146],dot=[16,16,16]),
      'charcoal':dict(a=[54,53,52],b=[64,63,62],glow=[112,110,108],vig=[24,24,24],fl=[150,148,146],dot=[20,20,20])}[os.environ.get('BG','blue')]
 g=np.array(BGP['a'],np.float32)*(1-t)+np.array(BGP['b'],np.float32)*t
 # radial glow behind character
