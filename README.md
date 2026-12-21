@@ -2,11 +2,11 @@
 
 The main character for a faceless cartoon fitness YouTube channel (in the style of Yellow Dude and Captain Workout), plus everything used to make him: the 3D model, the Blender render pipeline, poses, the post-processing scripts that turn renders into cartoon art, the thumbnails, the channel research, and the notes on what worked and what didn't.
 
-![Thumbnail v23](renders/thumbnails/Thumbnail_v23.png)
+![Thumbnail v33](renders/thumbnails/Thumbnail_v33.png)
 
 ## What he is
 
-- A gold, muscular calisthenics athlete: bulky chest, visible obliques, strong V-taper, black spiky anime hair, white eyes, black shorts.
+- A muscular calisthenics athlete with an anime skin tone (One Punch Man style; originally gold, see `docs/LEARNINGS.md`): bulky chest, visible obliques, strong V-taper, black spiky anime hair, white eyes, black shorts.
 - Built from the **Écorché** anatomy model (634 named muscle and bone meshes, CC BY-SA 4.0). Every muscle is a real separate mesh, which is what makes the anatomy cutaways possible (e.g. the red forearm muscles and wrist bones in the first thumbnail).
 - Rendered headless in Blender with flat toon shading (a 3-tone cartoon gold ramp), then outlined and finished in 2D with Python/OpenCV/cairo.
 
@@ -35,7 +35,7 @@ Requirements: Blender 4.x Python module (`bpy`) or Blender with `--python`, plus
 ```bash
 cd pipeline
 source rawhead.sh        # defines rh(): the default model settings
-source gold.env          # gold palette, eyes, shorts  -> sets $PAL
+source skin.env          # skin palette, eyes, shorts  -> sets $PAL (gold.env = old gold look)
 source pose.sh           # defines posr NAME POSE CAM (1600px); pose_hi.sh for 3200px
 
 # Pose P1 (front double-biceps-style) from a 3/4 camera

@@ -36,6 +36,10 @@ Other versions as built:
   `BG=charcoal SHX=0 SHY=15 SHA=1 SHC=0.05,0.05,0.06 GRAD=0.80,0.80,0.82 OLW=0.17 FONT=Anton SLANT=0.10 FITW=432 FLINES=0 FX=695 FY=330 MARGIN=60 XOFF=6 python3 compose3.py ../renders/base/d_sw.png Thumbnail_v30.png 470 3200 0 3200 0.40 -120 -15 192 74 240 -78 240`
 - v31 (slightly darker charcoal): same as v30 with `BG=charcoal_dark`
 - v32 (darker charcoal): same as v30 with `BG=charcoal_darker SHC=0.03,0.03,0.035`
+- v33 (human anime skin tone, One Punch Man style, darker charcoal): recolour the finished render, then compose with the original's cut-out shape:
+  `python3 skinswap.py ../renders/base/d_sw.png d_sw_skin.png ../renders/base/dg_final.png ../renders/base/d_cut.png`
+  `ALPHASRC=../renders/base/d_sw.png BG=charcoal_darker SHX=0 SHY=15 SHA=1 SHC=0.03,0.03,0.035 GRAD=0.80,0.80,0.82 OLW=0.17 FONT=Anton SLANT=0.10 FITW=432 FLINES=0 FX=695 FY=330 MARGIN=60 XOFF=6 python3 compose3.py d_sw_skin.png Thumbnail_v33.png 470 3200 0 3200 0.40 -120 -15 192 74 240 -78 240`
+  (`ALPHASRC` is needed because the brightest skin highlights are close to the render's background colour.)
   New options: `FONT` (any installed font), `SLANT` (italic shear), `FITW` (scale text so "won't" is this many px wide), `MARGIN` (auto-place both words this far from the edges), `XOFF` (nudge both words; slant shifts them), `SHX/SHY/SHA/SHC` (shadow offset, opacity, colour), `GRAD` (bottom colour of the text gradient).
 - v28 (red, thick-outlined "grow." in front): `FRONT2=1 OLW=0.14 OLW2=0.26 GROWCOL=0.93,0.12,0.12 FLINES=0 FX=695 FY=330 python3 compose3.py ../renders/base/d_sw.png Thumbnail_v28.png 470 3200 0 3200 0.40 -120 -15 192 69 248 -84 248`
 - After changing outline widths, re-measure the margins: the outer edge of the black outline should be the same distance from both sides.

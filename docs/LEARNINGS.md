@@ -47,6 +47,9 @@ Caveat: click-through and watch time are private, so this shows what went with v
 
 ## 2. Character decisions
 
+- **Dec 21 2026: switched from gold to a human anime skin tone (One Punch Man style).** Flat peach cel shading: `skin.env` (palette `S5 = #a3604c / #da9676 / #f6c6a3 / #ffe2c9`, rim `#ffe6d2`) for new renders; `skinswap.py` converts existing gold renders by mapping each pixel along the gold shading ramp to the same spot on the skin ramp (keeps the anatomy cutaway, hair, shorts, props and background untouched).
+- Recolour gotchas found: a loose colour mask also catches dark grey props, the hair and the plain render background; gold antialiasing around the cutaway window and in the refracting sweat drops needs including; and very light skin highlights get keyed out as background unless the cut-out comes from the original render (`ALPHASRC`).
+
 - Started as an all-black shadow figure, with a gray "before" and gold "after" version. **Final decision: gold only**; the gray version is scrapped.
 - Gold, bulky calisthenics build: bigger chest, visible obliques, strong V-taper, black spiky anime hair, white eyes, black shorts.
 - Shading must look **cartoonish, not realistic**: 3 flat tones of gold plus a highlight (`G5`), then `tonefix`.

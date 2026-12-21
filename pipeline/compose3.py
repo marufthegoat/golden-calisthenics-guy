@@ -1,9 +1,9 @@
-import cv2,numpy as np,cairocffi as cairo,sys
+import cv2,numpy as np,cairocffi as cairo,sys,os
 src,out=sys.argv[1],sys.argv[2]; y0,y1,x0,x1=map(int,sys.argv[3:7]); sc=float(sys.argv[7]); px,py=int(sys.argv[8]),int(sys.argv[9])
 S=float(sys.argv[10]); tx1,ty1,tx2,ty2=map(int,sys.argv[11:15])
 W,H=1280,720; BG=(250,236,214)
-img=cv2.imread(src); bgc=img[3,3].astype(int)
-d=np.abs(img.astype(int)-bgc).sum(2); a=np.clip((d-12)/30.0,0,1).astype(np.float32)
+img=cv2.imread(src); _ai=cv2.imread(os.environ['ALPHASRC']) if os.environ.get('ALPHASRC') else img; bgc=_ai[3,3].astype(int)
+d=np.abs(_ai.astype(int)-bgc).sum(2); a=np.clip((d-12)/30.0,0,1).astype(np.float32)
 nb=(d<=42).astype(np.uint8); n_,lb=cv2.connectedComponents(nb); edge=set(np.unique(np.r_[lb[0],lb[-1],lb[:,0],lb[:,-1]]).tolist())-{0}
 sz=np.bincount(lb.ravel()); outside=np.isin(lb,list(edge))|((sz[lb]>1500)&(lb>0)); a[~outside]=1
 cut=cv2.resize(img[y0:y1,x0:x1],None,fx=sc,fy=sc,interpolation=cv2.INTER_AREA); al=cv2.resize(a[y0:y1,x0:x1],None,fx=sc,fy=sc,interpolation=cv2.INTER_AREA)
