@@ -13,12 +13,15 @@ yy,xx=np.mgrid[0:H,0:W].astype(np.float32)
 FX,FY=float(os.environ.get('FX','620')),float(os.environ.get('FY','300'))
 # vertical gradient: soft sky blue top -> paler bottom
 t=(yy/H)[...,None]
-g=np.array([112,64,20],np.float32)*(1-t)+np.array([132,82,30],np.float32)*t
+
+BGP={'blue':dict(a=[112,64,20],b=[132,82,30],glow=[200,150,90],vig=[45,22,6],fl=[215,170,120],dot=[60,30,8]),
+     'charcoal':dict(a=[54,53,52],b=[64,63,62],glow=[112,110,108],vig=[24,24,24],fl=[150,148,146],dot=[20,20,20])}[os.environ.get('BG','blue')]
+g=np.array(BGP['a'],np.float32)*(1-t)+np.array(BGP['b'],np.float32)*t
 # radial glow behind character
 r=np.sqrt(((xx-FX)/W)**2+((yy-FY)/H*0.8)**2)
-glow=np.exp(-(r/0.32)**2)[...,None]; g=g*(1-0.7*glow)+np.array([200,150,90],np.float32)*0.7*glow
+glow=np.exp(-(r/0.32)**2)[...,None]; g=g*(1-0.7*glow)+np.array(BGP['glow'],np.float32)*0.7*glow
 # edge vignette in deeper blue
-v=np.clip((r-0.35)/0.55,0,1)[...,None]**1.5; g=g*(1-0.6*v)+np.array([45,22,6],np.float32)*0.6*v
+v=np.clip((r-0.35)/0.55,0,1)[...,None]**1.5; g=g*(1-0.6*v)+np.array(BGP['vig'],np.float32)*0.6*v
 # manga focus lines
 fl=np.zeros((H,W),np.uint8); rng=np.random.RandomState(3)
 for k in range(150):
@@ -30,7 +33,7 @@ for k in range(150):
     cv2.fillPoly(fl,[p2],255,cv2.LINE_AA)
 flf=fl.astype(np.float32)/255*np.clip((r-0.25)/0.3,0,1)
 flf=flf*float(os.environ.get('FLINES','1'))
-g=g*(1-0.22*flf[...,None])+np.array([215,170,120],np.float32)*0.22*flf[...,None]
+g=g*(1-0.22*flf[...,None])+np.array(BGP['fl'],np.float32)*0.22*flf[...,None]
 # halftone dots in the corners
 hd=np.zeros((H,W),np.float32); step=18
 for cy in range(0,H+step,step):
@@ -39,7 +42,7 @@ for cy in range(0,H+step,step):
         rr=np.sqrt(((cx+off-FX)/W)**2+((cy-FY)/H*0.8)**2)
         rad=np.clip((rr-0.42)/0.35,0,1)*step*0.42
         if rad>0.6: cv2.circle(hd,(int(cx+off),cy),int(round(rad)),1.0,-1,cv2.LINE_AA)
-g=g*(1-0.2*hd[...,None])+np.array([60,30,8],np.float32)*0.2*hd[...,None]
+g=g*(1-0.2*hd[...,None])+np.array(BGP['dot'],np.float32)*0.2*hd[...,None]
 RG=float(os.environ.get('RGLOW','0'))
 if RG>0:
     A0=np.zeros((H,W),np.float32); h0,w0=al.shape; ya0,yb0=max(0,py),min(H,py+h0); xa0,xb0=max(0,px),min(W,px+w0)
