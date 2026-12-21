@@ -56,12 +56,32 @@ if RG>0:
     g=g*(1-gl[...,None])+red*gl[...,None]
 bgimg=np.clip(g,0,255).astype(np.uint8)
 bg=np.dstack([bgimg,np.full((H,W),255,np.uint8)])
-buf=bytearray(np.ascontiguousarray(bg).tobytes()); s=cairo.ImageSurface.create_for_data(buf,cairo.FORMAT_ARGB32,W,H); c=cairo.Context(s); c.select_font_face('Anton')
+
+FONT=os.environ.get('FONT','Anton'); SLANT=float(os.environ.get('SLANT','0')); SHX=float(os.environ.get('SHX','9')); SHY=float(os.environ.get('SHY','11')); SHA=float(os.environ.get('SHA','0.22'))
+def setfont(c):
+    c.select_font_face(FONT,cairo.FONT_SLANT_NORMAL,cairo.FONT_WEIGHT_BOLD if os.environ.get('BOLD') else cairo.FONT_WEIGHT_NORMAL)
+def _fs(c):
+    c.set_font_size(S)
+    if SLANT: c.set_font_matrix(cairo.Matrix(S,0,-SLANT*S,S,0,0))
+buf=bytearray(np.ascontiguousarray(bg).tobytes()); s=cairo.ImageSurface.create_for_data(buf,cairo.FORMAT_ARGB32,W,H); c=cairo.Context(s); setfont(c)
 def word(t,x,y,fill=(1,1,1),lw=None):
     lw=float(os.environ.get('OLW','0.14')) if lw is None else lw
-    c.set_font_size(S); c.move_to(x+9,y+11); c.text_path(t); c.set_source_rgba(0,0,0,0.22); c.fill()
-    c.move_to(x,y); c.text_path(t); c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_source_rgb(0,0,0); c.set_line_width(S*lw); c.stroke_preserve(); c.set_source_rgb(*fill); c.fill()
-c.set_font_size(S); e2=c.text_extents("grow.")
+    _fs(c); c.move_to(x+SHX,y+SHY); c.text_path(t); c.set_source_rgba(*[float(v) for v in os.environ.get('SHC','0,0,0').split(',')],SHA); c.set_line_width(S*lw); c.set_line_join(cairo.LINE_JOIN_ROUND)
+    if 'SHA' in os.environ: c.stroke_preserve()
+    c.fill()
+    c.move_to(x,y); c.text_path(t); c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_source_rgb(0,0,0); c.set_line_width(S*lw); c.stroke_preserve()
+    G=os.environ.get('GRAD')
+    if G and fill==(1,1,1):
+        x0_,y0_,w_,h_=c.text_extents(t)[:4]; gr=cairo.LinearGradient(0,y+y0_,0,y+y0_+h_); g2=tuple(float(v) for v in G.split(','))
+        gr.add_color_stop_rgb(0,1,1,1); gr.add_color_stop_rgb(0.55,1,1,1); gr.add_color_stop_rgb(1,*g2); c.set_source(gr)
+    else: c.set_source_rgb(*fill)
+    c.fill()
+_fs(c); e2=c.text_extents("grow."); e1=c.text_extents("won't")
+if os.environ.get('FITW'):
+    S=S*float(os.environ['FITW'])/e1[2]; _fs(c); e2=c.text_extents("grow."); e1=c.text_extents("won't")
+M=os.environ.get('MARGIN')
+if M:
+    M=float(M); lwv=S*float(os.environ.get('OLW','0.14'))/2; XO=int(os.environ.get('XOFF','0')); tx1=int(M+lwv-e1[0])-XO; tx2=int(W-M-lwv-e2[2]-e2[0])-XO
 if tx2<0: tx2=int(W+tx2-e2[2]-e2[0])
 if not os.environ.get('TEXTFRONT'): word("won't",tx1,ty1)
 if not os.environ.get('FRONT2') and not os.environ.get('TEXTFRONT'): word("grow.",tx2,ty2,tuple(float(v) for v in os.environ.get("GROWCOL","1,1,1").split(",")),float(os.environ.get("OLW2",os.environ.get("OLW","0.14"))))
@@ -73,7 +93,7 @@ A[ya:yb,xa:xb]=al[ya-py:yb-py,xa-px:xb-px]; C[ya:yb,xa:xb]=cut[ya-py:yb-py,xa-px
 sh=cv2.GaussianBlur(A,(0,0),14); sh=cv2.warpAffine(sh,np.float32([[1,0,10],[0,1,12]]),(W,H)); base=base*(1-0.35*sh[...,None])
 res=np.clip(base*(1-A[...,None])+C*A[...,None],0,255).astype(np.uint8)
 if os.environ.get('FRONT2') or os.environ.get('TEXTFRONT'):
-    rb=np.ascontiguousarray(cv2.cvtColor(res,cv2.COLOR_BGR2BGRA)); b2=bytearray(rb.tobytes()); s=cairo.ImageSurface.create_for_data(b2,cairo.FORMAT_ARGB32,W,H); c=cairo.Context(s); c.select_font_face('Anton')
+    rb=np.ascontiguousarray(cv2.cvtColor(res,cv2.COLOR_BGR2BGRA)); b2=bytearray(rb.tobytes()); s=cairo.ImageSurface.create_for_data(b2,cairo.FORMAT_ARGB32,W,H); c=cairo.Context(s); setfont(c)
     if os.environ.get('TEXTFRONT'): word("won't",tx1,ty1)
     word("grow.",tx2,ty2,tuple(float(v) for v in os.environ.get("GROWCOL","1,1,1").split(",")),float(os.environ.get("OLW2",os.environ.get("OLW","0.14")))); s.flush(); res=cv2.cvtColor(np.frombuffer(bytes(b2),np.uint8).reshape(H,W,4),cv2.COLOR_BGRA2BGR)
 cv2.imwrite(out,res); cv2.imwrite(out.replace('.png','_phone.png'),cv2.resize(res,(320,180),interpolation=cv2.INTER_AREA))

@@ -30,6 +30,9 @@ Text options (environment variables):
 | `RGLOW` | red glow around the character (rejected) |
 
 Other versions as built:
+- v29 (new styled font: italic Anton, thicker outline, hard navy drop shadow, subtle white-to-blue gradient, auto-symmetric margins):
+  `SHX=0 SHY=15 SHA=1 SHC=0.02,0.06,0.16 GRAD=0.78,0.85,0.95 OLW=0.17 FONT=Anton SLANT=0.10 FITW=432 FLINES=0 FX=695 FY=330 MARGIN=60 XOFF=7 python3 compose3.py ../renders/base/d_sw.png Thumbnail_v29.png 470 3200 0 3200 0.40 -120 -15 192 74 240 -78 240`
+  New options: `FONT` (any installed font), `SLANT` (italic shear), `FITW` (scale text so "won't" is this many px wide), `MARGIN` (auto-place both words this far from the edges), `XOFF` (nudge both words; slant shifts them), `SHX/SHY/SHA/SHC` (shadow offset, opacity, colour), `GRAD` (bottom colour of the text gradient).
 - v28 (red, thick-outlined "grow." in front): `FRONT2=1 OLW=0.14 OLW2=0.26 GROWCOL=0.93,0.12,0.12 FLINES=0 FX=695 FY=330 python3 compose3.py ../renders/base/d_sw.png Thumbnail_v28.png 470 3200 0 3200 0.40 -120 -15 192 69 248 -84 248`
 - After changing outline widths, re-measure the margins: the outer edge of the black outline should be the same distance from both sides.
 

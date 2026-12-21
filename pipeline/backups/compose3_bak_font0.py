@@ -1,0 +1,79 @@
+import cv2,numpy as np,cairocffi as cairo,sys
+src,out=sys.argv[1],sys.argv[2]; y0,y1,x0,x1=map(int,sys.argv[3:7]); sc=float(sys.argv[7]); px,py=int(sys.argv[8]),int(sys.argv[9])
+S=float(sys.argv[10]); tx1,ty1,tx2,ty2=map(int,sys.argv[11:15])
+W,H=1280,720; BG=(250,236,214)
+img=cv2.imread(src); bgc=img[3,3].astype(int)
+d=np.abs(img.astype(int)-bgc).sum(2); a=np.clip((d-12)/30.0,0,1).astype(np.float32)
+nb=(d<=42).astype(np.uint8); n_,lb=cv2.connectedComponents(nb); edge=set(np.unique(np.r_[lb[0],lb[-1],lb[:,0],lb[:,-1]]).tolist())-{0}
+sz=np.bincount(lb.ravel()); outside=np.isin(lb,list(edge))|((sz[lb]>1500)&(lb>0)); a[~outside]=1
+cut=cv2.resize(img[y0:y1,x0:x1],None,fx=sc,fy=sc,interpolation=cv2.INTER_AREA); al=cv2.resize(a[y0:y1,x0:x1],None,fx=sc,fy=sc,interpolation=cv2.INTER_AREA)
+# background + text (text BEHIND the character)
+import os,math
+yy,xx=np.mgrid[0:H,0:W].astype(np.float32)
+FX,FY=float(os.environ.get('FX','620')),float(os.environ.get('FY','300'))
+# vertical gradient: soft sky blue top -> paler bottom
+t=(yy/H)[...,None]
+g=np.array([112,64,20],np.float32)*(1-t)+np.array([132,82,30],np.float32)*t
+# radial glow behind character
+r=np.sqrt(((xx-FX)/W)**2+((yy-FY)/H*0.8)**2)
+glow=np.exp(-(r/0.32)**2)[...,None]; g=g*(1-0.7*glow)+np.array([200,150,90],np.float32)*0.7*glow
+# edge vignette in deeper blue
+v=np.clip((r-0.35)/0.55,0,1)[...,None]**1.5; g=g*(1-0.6*v)+np.array([45,22,6],np.float32)*0.6*v
+# manga focus lines
+fl=np.zeros((H,W),np.uint8); rng=np.random.RandomState(3)
+for k in range(150):
+    ang=rng.uniform(0,2*math.pi); r0=rng.uniform(330,430); r1=1500
+    w=rng.uniform(1.5,6)
+    a0=ang-w/r1*0.5; a1=ang+w/r1*0.5
+    p=np.array([[FX+r0*math.cos(ang),FY+r0*math.sin(ang)],[FX+r1*math.cos(a0),FY+r1*math.sin(a0)],[FX+r1*math.cos(a1),FY+r1*math.sin(a1)]],np.int32)
+    p2=np.array([[FX+r0*math.cos(ang),FY+r0*math.sin(ang)],[FX+r1*math.cos(ang-w*3/r1),FY+r1*math.sin(ang-w*3/r1)],[FX+r1*math.cos(ang+w*3/r1),FY+r1*math.sin(ang+w*3/r1)]],np.int32)
+    cv2.fillPoly(fl,[p2],255,cv2.LINE_AA)
+flf=fl.astype(np.float32)/255*np.clip((r-0.25)/0.3,0,1)
+flf=flf*float(os.environ.get('FLINES','1'))
+g=g*(1-0.22*flf[...,None])+np.array([215,170,120],np.float32)*0.22*flf[...,None]
+# halftone dots in the corners
+hd=np.zeros((H,W),np.float32); step=18
+for cy in range(0,H+step,step):
+    for cx in range(0,W+step,step):
+        off=(step/2 if (cy//step)%2 else 0)
+        rr=np.sqrt(((cx+off-FX)/W)**2+((cy-FY)/H*0.8)**2)
+        rad=np.clip((rr-0.42)/0.35,0,1)*step*0.42
+        if rad>0.6: cv2.circle(hd,(int(cx+off),cy),int(round(rad)),1.0,-1,cv2.LINE_AA)
+g=g*(1-0.2*hd[...,None])+np.array([60,30,8],np.float32)*0.2*hd[...,None]
+RG=float(os.environ.get('RGLOW','0'))
+if RG>0:
+    A0=np.zeros((H,W),np.float32); h0,w0=al.shape; ya0,yb0=max(0,py),min(H,py+h0); xa0,xb0=max(0,px),min(W,px+w0)
+    A0[ya0:yb0,xa0:xb0]=al[ya0-py:yb0-py,xa0-px:xb0-px]
+    Ab=(A0>0.5).astype(np.uint8)
+    ff=Ab.copy(); m_=np.zeros((H+2,W+2),np.uint8)
+    for sx_,sy_ in ((0,0),(W-1,0)): 
+        if ff[sy_,sx_]==0: cv2.floodFill(ff,m_,(sx_,sy_),2)
+    filled=(ff!=2).astype(np.float32)
+    Abf=Ab.astype(np.float32)
+    g1=cv2.GaussianBlur(Abf,(0,0),8); g2=cv2.GaussianBlur(Abf,(0,0),28); g3=cv2.GaussianBlur(Abf,(0,0),65)
+    gl=np.clip(g1*0.9+g2*0.8+g3*0.55,0,1)*RG*(1-filled)
+    red=np.array([28,22,235],np.float32)
+    g=g*(1-gl[...,None])+red*gl[...,None]
+bgimg=np.clip(g,0,255).astype(np.uint8)
+bg=np.dstack([bgimg,np.full((H,W),255,np.uint8)])
+buf=bytearray(np.ascontiguousarray(bg).tobytes()); s=cairo.ImageSurface.create_for_data(buf,cairo.FORMAT_ARGB32,W,H); c=cairo.Context(s); c.select_font_face('Anton')
+def word(t,x,y,fill=(1,1,1),lw=None):
+    lw=float(os.environ.get('OLW','0.14')) if lw is None else lw
+    c.set_font_size(S); c.move_to(x+9,y+11); c.text_path(t); c.set_source_rgba(0,0,0,0.22); c.fill()
+    c.move_to(x,y); c.text_path(t); c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_source_rgb(0,0,0); c.set_line_width(S*lw); c.stroke_preserve(); c.set_source_rgb(*fill); c.fill()
+c.set_font_size(S); e2=c.text_extents("grow.")
+if tx2<0: tx2=int(W+tx2-e2[2]-e2[0])
+if not os.environ.get('TEXTFRONT'): word("won't",tx1,ty1)
+if not os.environ.get('FRONT2') and not os.environ.get('TEXTFRONT'): word("grow.",tx2,ty2,tuple(float(v) for v in os.environ.get("GROWCOL","1,1,1").split(",")),float(os.environ.get("OLW2",os.environ.get("OLW","0.14"))))
+s.flush()
+base=cv2.cvtColor(np.frombuffer(bytes(buf),np.uint8).reshape(H,W,4),cv2.COLOR_BGRA2BGR).astype(np.float32)
+A=np.zeros((H,W),np.float32); C=np.zeros((H,W,3),np.float32)
+h_,w_=al.shape; ya,yb=max(0,py),min(H,py+h_); xa,xb=max(0,px),min(W,px+w_)
+A[ya:yb,xa:xb]=al[ya-py:yb-py,xa-px:xb-px]; C[ya:yb,xa:xb]=cut[ya-py:yb-py,xa-px:xb-px]
+sh=cv2.GaussianBlur(A,(0,0),14); sh=cv2.warpAffine(sh,np.float32([[1,0,10],[0,1,12]]),(W,H)); base=base*(1-0.35*sh[...,None])
+res=np.clip(base*(1-A[...,None])+C*A[...,None],0,255).astype(np.uint8)
+if os.environ.get('FRONT2') or os.environ.get('TEXTFRONT'):
+    rb=np.ascontiguousarray(cv2.cvtColor(res,cv2.COLOR_BGR2BGRA)); b2=bytearray(rb.tobytes()); s=cairo.ImageSurface.create_for_data(b2,cairo.FORMAT_ARGB32,W,H); c=cairo.Context(s); c.select_font_face('Anton')
+    if os.environ.get('TEXTFRONT'): word("won't",tx1,ty1)
+    word("grow.",tx2,ty2,tuple(float(v) for v in os.environ.get("GROWCOL","1,1,1").split(",")),float(os.environ.get("OLW2",os.environ.get("OLW","0.14")))); s.flush(); res=cv2.cvtColor(np.frombuffer(bytes(b2),np.uint8).reshape(H,W,4),cv2.COLOR_BGRA2BGR)
+cv2.imwrite(out,res); cv2.imwrite(out.replace('.png','_phone.png'),cv2.resize(res,(320,180),interpolation=cv2.INTER_AREA))
