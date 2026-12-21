@@ -1,0 +1,56 @@
+# Shot: "Your forearms will never grow" thumbnail
+
+Final approved version: **`renders/thumbnails/Thumbnail_v23.png`** (white "won't" / "grow.", both behind him, dark blue background, 65px from each edge).
+
+## Rebuild from the saved passes (no Blender needed, exact)
+
+```bash
+cd pipeline
+FLINES=0 FX=695 FY=330 python3 compose3.py ../renders/base/d_sw.png Thumbnail_v23.png \
+    470 3200 0 3200 0.40 -120 -15 192 74 248 -78 248
+```
+
+This reproduces v23 pixel-for-pixel; it was tested from this repo. It also writes `Thumbnail_v23_phone.png`, a small preview of how the thumbnail reads on a phone feed.
+
+Arguments: `src out  y0 y1 x0 x1  scale  px py  S  tx1 ty1  tx2 ty2`
+- `y0 y1 x0 x1`: crop of the 3200px render
+- `scale`: resize factor for the crop; `px py`: where the character lands on the 1280×720 canvas
+- `S`: text size; `tx1 ty1`: "won't" position; `tx2 ty2`: "grow." position (negative x right-aligns it)
+
+Text options (environment variables):
+| Var | Effect |
+|---|---|
+| `OLW` | outline width of both words (default 0.14 × size) |
+| `OLW2` | outline width of "grow." only |
+| `GROWCOL=r,g,b` | fill colour of "grow." (0–1 floats). Red version: `0.93,0.12,0.12` |
+| `FRONT2=1` | "grow." drawn in front of the character |
+| `TEXTFRONT=1` | both words in front |
+| `FLINES` | strength of the background focus lines (0 = off, the approved look) |
+| `FX FY` | centre of the background glow |
+| `RGLOW` | red glow around the character (rejected) |
+
+Other versions as built:
+- v28 (red, thick-outlined "grow." in front): `FRONT2=1 OLW=0.14 OLW2=0.26 GROWCOL=0.93,0.12,0.12 FLINES=0 FX=695 FY=330 python3 compose3.py ../renders/base/d_sw.png Thumbnail_v28.png 470 3200 0 3200 0.40 -120 -15 192 69 248 -84 248`
+- After changing outline widths, re-measure the margins: the outer edge of the black outline should be the same distance from both sides.
+
+```python
+import cv2,numpy as np
+a=cv2.imread('Thumbnail_v23.png').astype(int)[60:290]
+xs=np.where((a.sum(2)<45).any(0))[0]; print('left',xs.min(),'right',1279-xs.max())
+```
+
+## Full chain from scratch
+
+1. **Gold pass** (`dg`): pose `KW3` (kneeling reverse wrist curl, looking steeply down) at 3200px with `pose_hi.sh`, `goldfore.env` and `FOREPAL` loaded. Camera:
+   ```
+   CAMC={'az':80,'el':10,'lens':20,'tgt':'HeadMerged','rad':0.50,'off':(0.25,-0.17,-0.26)}
+   EYES=dict(z=1.578,x=0.035,w=0.042,h=0.0082,tilt=22,pt=0.25,skew=0.55,brow=0.9,lower=0.5,pb=1.6)
+   ```
+   Use crease mode `none` for this shot (the abs centreline crease draws stray triangles across the arm).
+2. **Anatomy pass** (`dr`): same pose and camera with the `FOREARM` palette and `anat=1`: red muscles, blue-grey tendons, ivory wrist bones. Uses `HANDS3D cut=9, hidemed=9` so the hand bones are not removed.
+3. **Fibers**: `REDONLY=1 python3 fibers.py dr dr_final.png dr_E.png` adds muscle-fibre streaks to the red parts. (Approximate: the saved `renders/base/dr_E.png` used slightly different settings.)
+4. **Cutaway**: `WINBASE=dr python3 cutaway.py dr_E.png dg_final.png d_cut.png` shows the red forearm through a window in the gold skin, with a skin lip edge. (The exact `MG/AMP/BW` values used for the saved `d_cut.png` weren't recorded; the defaults come out about 99% the same.)
+5. **Sweat**: `python3 sweat.py dg d_cut.png d_sw.png`. Exact.
+6. **Compose**: the command above.
+
+Render one Blender pass at a time: four in parallel ran out of memory.

@@ -1,0 +1,4 @@
+import sys;sys.argv=['x','--','dbg.png','side'];RIM=None;INFLATE=0.0065;PROP=(0.11,0.09,0.22,1.08,0.90,0.09,1.01);UPPER=2.4;ABS=0.15;LEGF=0.6;MUS=['#000000','#040405','#08080a','#0e0f11','#16171a','#22242a','#363940'];BONE=MUS;RAMPPOS=[0.0,0.08,0.22,0.38,0.55,0.72,0.9];SMOOTHFACE=8;FLAMB=0.6;NECKFILL=1;NFY=-0.005;NFR=(0.040,0.045,0.043);HEAD3D=dict(close=0.012,open=0.006,smooth=4);PROBE=1
+src=open('render.py').read(); src=src.replace("sc.render.filepath=OUT\nif globals().get('PROBE'):","sc.render.filepath=OUT\nif False:")
+src=src.replace("# camera","import mathutils as _m\nfor ob in bpy.data.objects:\n    nm=str(ob.get('name',ob.name)).lower()\n    if ob.type=='MESH' and any(k in nm for k in ['maxilla','zygomaticus major','risorius']):\n        P=[ob.matrix_world@_m.Vector(c) for c in ob.bound_box]; print('DBG',nm,ob.hide_render,round(sum(p.z for p in P)/8,3))\nraise SystemExit\n# camera",1)
+exec(src)

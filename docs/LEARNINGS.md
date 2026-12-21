@@ -1,0 +1,95 @@
+# Everything learned
+
+## 1. Channel research (December 2026)
+
+Data: 162 recent videos from 7 cartoon fitness channels (Yellow Dude, Captain Workout, Bro Pump, Gorilla Bum, Decoded Fit, LazyGains, Mr. Leo), collected from public YouTube pages on Dec 17, 2026. Each video is scored against its own channel's median views (1× = typical, hit = 3×+, flop = 0.5× or less). Uploads under two weeks old are left out. Full data and scripts: `research/` (`an.py` prints every table below; `report.html` is the full report page).
+
+**Which ideas work (median score):**
+
+| Idea | Videos | Median | Hits |
+|---|---|---|---|
+| Test yourself ("How weak are you for your age?") | 4 | **19×** | 3 |
+| Gym vs home | 3 | 7.1× | 2 |
+| Fighting | 5 | 5.0× | 4 |
+| You're doing it wrong | 12 | 2.3× | 4 |
+| Daily habit / challenge | 17 | 2.1× | 7 |
+| How your body works | 8 | 1.5× | 2 |
+| Fat loss | 25 | 1.1× | 9 |
+| Muscle / body part | 26 | 0.74× | 3 (11 flops) |
+| Skill / first rep | 17 | 0.69× | 1 |
+| Food / diet | 8 | 0.40× | 0 |
+| Motivation / lifestyle | 4 | 0.28× | 0 |
+
+Ideas with fewer than 5 videos are small samples: treat them as hints.
+
+**Title patterns (hit rate vs the rest):**
+- "wrong / stop / mistake": median 2.2× vs 1.0×
+- "what happens / what it does": 2.0× vs 0.96×
+- "lazy / boring / easy": 1.7× vs 0.99×
+- "secret / truth / real": 40% hits vs 24%
+- "belly fat": 50% hits vs 22%
+- "how to" (0.77×) and "why" (0.61×) underperform
+- Short titles (6 words or fewer): median 2.0× vs about 1×
+- Random ALL-CAPS words hurt: 14% hits vs 26%
+
+**Thumbnails:**
+- Split images (two states side by side, before/after): hit 3× or more **35% of the time (13 of 37) vs 12% (3 of 25)** for single images, on Captain Workout, Bro Pump and Gorilla Bum. On Bro Pump: 2.2× vs 0.19×.
+- Seen on hits: two bodies with one change, in the same pose; red for bad and green for good placed on the muscle; a zoomed circle showing inside the body; one to three huge words; **the same character every time** on a plain background.
+- Seen on flops: objects as the subject (food, pills); generic text ("5 HABITS"); two sides that look almost the same; a new look every upload; jokes that need explaining.
+
+**Small channels:**
+- They break out with ideas about the viewer's own body ("Your calf shape reveals…", 272K views on a channel that usually gets 2K) and with a checkable answer or one clear villain.
+- Copying a crowded idea fails. Captain Workout's "20 Push-Ups Every Day" got 1.6M; 14 newer copies from small channels topped out at 17K, and half had 132 views or fewer.
+- Repeating your own hit formula decays fast: Mr. Leo's insulin video got 982K, then cortisol 25K, metabolism 4K, visceral fat 1.9K, leptin 909.
+- Decoded Fit uses big-channel titles but has no recurring character: one 1.3M fluke, the rest tiny. That's the likely reason, not a proven one.
+
+Caveat: click-through and watch time are private, so this shows what went with views, not what caused them.
+
+## 2. Character decisions
+
+- Started as an all-black shadow figure, with a gray "before" and gold "after" version. **Final decision: gold only**; the gray version is scrapped.
+- Gold, bulky calisthenics build: bigger chest, visible obliques, strong V-taper, black spiky anime hair, white eyes, black shorts.
+- Shading must look **cartoonish, not realistic**: 3 flat tones of gold plus a highlight (`G5`), then `tonefix`.
+- Hands stay at the original size (`ARMX` scale 1.0); scaled-up hands looked blocky.
+- Muscle outlines matter: separate line groups for the left and right pec, quads, biceps/brachialis.
+
+## 3. Modelling lessons (what broke and the fix)
+
+| Problem | Cause | Fix |
+|---|---|---|
+| Chest looked like one slab | both pecs drawn as one line group | split the pecL/pecR groups, `PECNOAB` |
+| "Gap" under the chest | abdominal part of the pec | `PECNOAB=1` |
+| Chest looked "flared out" | pec sculpting pushed it forward | removed the sculpt, used `PECF=2.0` inflation only |
+| Sunken stomach in side view | chest/back mass too big vs the abs | `SHEATHF=1.6` (thicken the rectus sheath), less `PEC` |
+| No visible obliques | the oblique mesh is a thin sheet | `OBLF` + `OBLX` inflate only its side part; split off the front sheet (`OBLSPLIT`) |
+| Extra ab lines appeared | removing the rectus sheath | keep the sheath; split the oblique instead |
+| Lost V-taper after bulking | waist grew with everything | strengthen the `PROP` waist pinch and lats |
+| Forearms grew with the bulk | global inflation | `FAFIX` |
+| Fins sticking out of the back | thoracolumbar fascia at high inflation | hide it (`HIDEP`) |
+| Butt through the shorts in a squat | cloth not skinned | shorts copy the nearest body vertex weights (cKDTree) |
+| Forearm twisted like a candy wrapper | all pronation at the wrist | `_twist()` spreads it along the forearm; 110° twist + 70° wrist roll |
+| Hand went through the bar | fixed fist curl | contact-based grip: each finger joint bends until it touches the bar |
+| Arms swung backwards when kneeling | the torso lean wasn't compensated | upper arm about -74° when the spine leans 34° |
+| Hand bones vanished in the anatomy pass | cut / hide thresholds | `HANDS3D cut=9, hidemed=9` for that pass |
+| Stray triangle lines across the arm | the abs centreline crease | crease mode `none` for that shot |
+| Out of memory | four Blender renders in parallel | render one at a time |
+
+## 4. Thumbnail lessons (first video)
+
+Video: **"Your forearms will never grow"**, deliberately a little clickbaity. The content delivers: the forearm has many muscles, so one exercise isn't enough, and the video shows the exercises that actually grow it.
+
+- Final: `renders/thumbnails/Thumbnail_v23.png`. Character in the middle doing a kneeling reverse wrist curl, the forearm cut open to show red muscles, tendons and wrist bones; looking down, sweating, serious ("trying his hardest but it still won't grow"); big white **won't** on the left and **grow.** on the right (lowercase, with a full stop); dark blue background with no focus lines; text the same distance from both edges.
+- Tried and rejected by the user (kept in `renders/thumbnails/` for reference):
+  - v18: huge staggered words
+  - v22: strain veins and shake lines
+  - v24: red glow around him
+  - v25 to v28: red "grow.", thicker outlines, words in front of him (went back to v23)
+- Light-blue background was replaced by dark blue (the `compose3_light.py` backup keeps the light version).
+- Realistic sweat: glossy streaks running down the face, neck and shoulders, and clear refracting drops (no outlines).
+- Always check the thumbnail at phone size (`*_phone.png`).
+
+## 5. Ideas noted but not made yet
+
+- Script and voiceover for "Your forearms will never grow".
+- An earlier candidate: a grip-strength video ("what your grip says about how strong you really are") with a handshake-test thumbnail.
+- Based on the research: test-yourself and "you're doing it wrong" formats, split before/after thumbnails, and the same gold character in every thumbnail.

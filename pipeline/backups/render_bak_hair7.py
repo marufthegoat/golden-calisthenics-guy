@@ -1,0 +1,573 @@
+import bpy, sys, math, time, mathutils
+args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+OUT=args[0] if args else 'r1.png'
+VIEW=args[1] if len(args)>1 else 'front'
+USE_SHELL=False
+_AZL=math.radians({'side':90,'34':35}.get(VIEW,0))
+def rotL(v):
+    x,y,z=v; c,s_=math.cos(_AZL),math.sin(_AZL); return (x*c-y*s_, x*s_+y*c, z)
+t=time.time()
+bpy.ops.wm.read_factory_settings(use_empty=True)
+import os; bpy.ops.import_scene.gltf(filepath=os.environ.get('ECORCHE_GLB', os.path.join(os.getcwd().split('/pipeline')[0], 'model', 'ecorche.glb')))
+print('import',time.time()-t)
+sc=bpy.context.scene
+def hexc(h,a=1): return tuple(int(h[i:i+2],16)/255 for i in (1,3,5))+(a,)
+def lin(c): return tuple(((x/12.92) if x<=0.04045 else ((x+0.055)/1.055)**2.4) for x in c[:3])+(1,)
+def toon(name,cols):
+    m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
+    o=nt.nodes.new('ShaderNodeOutputMaterial'); em=nt.nodes.new('ShaderNodeEmission')
+    g=nt.nodes.new('ShaderNodeNewGeometry'); dp=nt.nodes.new('ShaderNodeVectorMath'); dp.operation='DOT_PRODUCT'
+    dp.inputs[1].default_value=mathutils.Vector(rotL((-0.45,0.55 if VIEW=='back' else -0.55,0.70))).normalized()  # light from upper-left-front (Z up after import)
+    cr=nt.nodes.new('ShaderNodeValToRGB'); r=cr.color_ramp; r.interpolation='CONSTANT'
+    POS=globals().get('RAMPPOS') if len(cols)>4 else None
+    if POS:
+        r.elements[0].position=POS[0]; r.elements[0].color=lin(hexc(cols[0]))
+        r.elements[1].position=POS[1]; r.elements[1].color=lin(hexc(cols[1]))
+        for p_,c_ in zip(POS[2:],cols[2:]): e=r.elements.new(p_); e.color=lin(hexc(c_))
+    else:
+        r.elements[0].position=0.0; r.elements[0].color=lin(hexc(cols[0]))
+        r.elements[1].position=0.18; r.elements[1].color=lin(hexc(cols[1]))
+        e=r.elements.new(0.45); e.color=lin(hexc(cols[2]))
+        e=r.elements.new(0.86); e.color=lin(hexc(cols[3]))
+    nt.links.new(g.outputs['Normal'],dp.inputs[0]); nt.links.new(dp.outputs['Value'],cr.inputs[0])
+    src=cr.outputs['Color']
+    if globals().get('BACKLIGHT'):
+        d2=nt.nodes.new('ShaderNodeVectorMath'); d2.operation='DOT_PRODUCT'
+        d2.inputs[1].default_value=mathutils.Vector(rotL(BACKLIGHT[0])).normalized()
+        nt.links.new(g.outputs['Normal'],d2.inputs[0])
+        r2=nt.nodes.new('ShaderNodeValToRGB'); r2.color_ramp.interpolation='CONSTANT'
+        r2.color_ramp.elements[0].color=(0,0,0,1); r2.color_ramp.elements[1].position=BACKLIGHT[1]; r2.color_ramp.elements[1].color=lin(hexc(BACKLIGHT[2]))
+        nt.links.new(d2.outputs['Value'],r2.inputs[0])
+        a2=nt.nodes.new('ShaderNodeMix'); a2.data_type='RGBA'; a2.blend_type='ADD'; a2.inputs['Factor'].default_value=1.0
+        nt.links.new(cr.outputs['Color'],a2.inputs['A']); nt.links.new(r2.outputs['Color'],a2.inputs['B']); src=a2.outputs['Result']
+    if globals().get('RIM'):
+        lw=nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value=0.35
+        rr=nt.nodes.new('ShaderNodeValToRGB'); rr.color_ramp.interpolation='CONSTANT'
+        rr.color_ramp.elements[0].color=(0,0,0,1); rr.color_ramp.elements[1].position=0.55; rr.color_ramp.elements[1].color=lin(hexc(RIM))
+        ad=nt.nodes.new('ShaderNodeMix'); ad.data_type='RGBA'; ad.blend_type='ADD'; ad.inputs['Factor'].default_value=1.0
+        nt.links.new(lw.outputs['Facing'],rr.inputs[0])
+        nt.links.new(src,ad.inputs['A']); nt.links.new(rr.outputs['Color'],ad.inputs['B'])
+        nt.links.new(ad.outputs['Result'],em.inputs['Color'])
+    else:
+        nt.links.new(src,em.inputs['Color'])
+    nt.links.new(em.outputs[0],o.inputs[0])
+    return m
+
+if globals().get('PROP'):
+    import numpy as np
+    def bump(z,c,h): t=np.clip(np.abs(z-c)/h,0,1); return 0.5*(1+np.cos(np.pi*t))
+    ARMK=['arm','brach','biceps','triceps','carpi','digit','pollicis','hand','finger','radius','ulna','humerus','anconeus','supinator','pronator','palmaris','lumbrical','interosse','metacarp','phalan','carpal','scaphoid','lunate','triquetr','pisiform','trapezium','trapezoid','capitate','hamate','thenar','retinaculum','opponens','coracobrachialis','deltoid','wrist']
+    KEEPN=['sternocleido','trapezius','splenius','levator scapulae','scalen','platysma','semispinalis','longus colli','omohyoid','sternohyoid','sternothyroid','vertebra','atlas','axis']
+    SH,WA,HI,HS=PROP[:4]; HC=PROP[4] if len(PROP)>4 else 0.87; LAT=PROP[5] if len(PROP)>5 else 0.0; WC=PROP[6] if len(PROP)>6 else 1.03
+    seen=set()
+    for ob in [o for o in bpy.data.objects if o.type=='MESH']:
+        if ob.data.users>1 or ob.data.name in seen: ob.data=ob.data.copy()
+        seen.add(ob.data.name)
+        nm=str(ob.get('name',ob.name)).lower()
+        M=np.array(ob.matrix_world); Mi=np.linalg.inv(M)
+        co=np.empty(len(ob.data.vertices)*3); ob.data.vertices.foreach_get('co',co); co=co.reshape(-1,3)
+        w=co@M[:3,:3].T+M[:3,3]
+        P=[ob.matrix_world@mathutils.Vector(c) for c in ob.bound_box]; czc=sum(p.z for p in P)/8
+        x,y,z=w[:,0],w[:,1],w[:,2]
+        if czc>1.47 and not any(k in nm for k in KEEPN):
+            piv=np.array([0.0,-0.01,1.50]); w=(w-piv)*HS+piv
+        else:
+            s=1+SH*bump(z,1.38,0.13)
+            if not any(k in nm for k in ARMK):
+                s=s+LAT*bump(z,1.24,0.10)-WA*bump(z,WC,0.10)-HI*bump(z,HC,0.15)
+            w[:,0]=x*s
+        lo=w@Mi[:3,:3].T+Mi[:3,3]
+        ob.data.vertices.foreach_set('co',lo.ravel()); ob.data.update()
+    print('proportions applied')
+
+mus=toon('mus',globals().get('MUS',['#2a6a60','#4FA595','#7CCFC1','#B5EBE1']))
+bone=toon('bone',globals().get('BONE',['#8a8270','#b8af98','#e2dac4','#f5efe0']))
+ol=bpy.data.materials.new('outline'); ol.use_nodes=True; nt=ol.node_tree; nt.nodes.clear()
+o=nt.nodes.new('ShaderNodeOutputMaterial'); em=nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value=(0.008,0.008,0.008,1)
+tr=nt.nodes.new('ShaderNodeBsdfTransparent'); mx=nt.nodes.new('ShaderNodeMixShader'); g=nt.nodes.new('ShaderNodeNewGeometry')
+nt.links.new(g.outputs['Backfacing'],mx.inputs[0]); nt.links.new(em.outputs[0],mx.inputs[1]); nt.links.new(tr.outputs[0],mx.inputs[2]); nt.links.new(mx.outputs[0],o.inputs[0])
+n=0
+for ob in list(bpy.data.objects):
+    if ob.type!='MESH': continue
+    lay=ob.get('layer','')
+    if not lay:
+        p=ob.parent
+        while p and not lay: lay=p.name.lower(); p=p.parent
+    isbone='skeleton' in str(lay).lower()
+    if 'deep' in str(lay).lower():
+        bpy.data.objects.remove(ob); continue
+    nm_=str(ob.get('name',ob.name)).lower()
+    if isbone and any(k in nm_ for k in ['frontal bone','parietal','occipital bone','temporal bone','sphenoid','zygomatic','nasal bone','sacrum','coccyx','coccyg']): isbone=False
+    _mat=bone if isbone else mus
+    if globals().get('GLOW') and not isbone and any(k in nm_ for k in GLOW[0]) and not any(k in nm_ for k in GLOW[1]):
+        if 'glowmat' not in globals(): glowmat=toon('glow',GLOW[2])
+        _mat=glowmat
+    ob.data.materials.clear(); ob.data.materials.append(_mat); ob.data.materials.append(ol)
+    if globals().get('INFLATE') and not isbone:
+        dm=ob.modifiers.new('inf','DISPLACE'); dm.direction='NORMAL'; dm.mid_level=0.0
+        _ws=ob.matrix_world.to_scale()[0]; _d=sorted([ob.dimensions[i] for i in range(3)])
+        _mid=_d[1]
+        _nm=str(ob.get('name',ob.name)).lower()
+        _small=any(k in _nm for k in ['hand','finger','digit','pollicis','thenar','lumbrical','interosse','palmar','palmaris brevis','foot','toe','hallucis','plantar','face','nasal','oris','oculi','labii','zygomaticus','buccinator','mentalis','risorius','procerus','corrugator','depressor','levator labii','nasalis','auricular'])
+        _big=any(k in _nm for k in ['deltoid','pectoralis major','biceps brachii','triceps','brachialis','trapezius','latissimus','rectus femoris','vastus','gastrocnemius','soleus','gluteus maximus','gluteus medius','brachioradialis','infraspinatus','teres major','sternocleidomastoid'])
+        _waist=any(k in _nm for k in ['oblique','transvers','linea alba','sheath','quadratus lumborum','pyramidalis'])
+        _abs='rectus abdominis' in _nm
+        _upper=any(k in _nm for k in ['deltoid','pectoralis','biceps brachii','triceps','brachialis','latissimus','brachioradialis','infraspinatus','teres','trapezius','flexor carpi','extensor carpi','flexor digitorum superficialis','serratus'])
+        UB=globals().get('UPPER',1.7); AB=globals().get('ABS',0.15)
+        _leg=any(k in _nm for k in ['vastus','rectus femoris','gastrocnemius','soleus','gluteus','sartorius','adductor','biceps femoris','semitend','semimembran','tensor fasciae','gracilis','iliotibial'])
+        LG=globals().get('LEGF',1.7)
+        _f=0.25 if _small else (UB if _upper else (AB if _abs else (LG if _leg else (1.7 if _big else (0.15 if _waist else 0.7)))))
+        dm.strength=INFLATE*_f/_ws
+        smm=ob.modifiers.new('sm','SMOOTH'); smm.factor=0.6; smm.iterations=6
+        for p in ob.data.polygons: p.use_smooth=True
+    if globals().get('SMOOTHFACE'):
+        _P=[ob.matrix_world@mathutils.Vector(c) for c in ob.bound_box]; _cz=sum(p.z for p in _P)/8
+        _kp=['sternocleido','trapezius','splenius','levator scapulae','scalen','platysma','semispinalis','longus colli','omohyoid','sternohyoid','sternothyroid','vertebra','atlas','axis']
+        if _cz>1.47 and not any(k in nm_ for k in _kp):
+            if any(k in nm_ for k in ['tooth','teeth','incisor','molar','canine','premolar','eyeball','eye ','lens','cornea','iris']):
+                ob.hide_render=True
+            else:
+                fs_=ob.modifiers.new('fs','LAPLACIANSMOOTH'); fs_.iterations=SMOOTHFACE; fs_.lambda_factor=globals().get('FLAMB',0.6); fs_.use_volume_preserve=True
+                for p in ob.data.polygons: p.use_smooth=True
+    if USE_SHELL:
+      sm=ob.modifiers.new('ol','SOLIDIFY')
+      k=ob.matrix_world.to_scale()[0]; sm.thickness=(0.0035 if not isbone else 0.0025)/k; sm.offset=1; sm.use_flip_normals=True; sm.material_offset=1; sm.use_rim=False
+    n+=1
+print('meshes',n)
+
+
+if globals().get('HEAD3D'):
+    import bmesh, numpy as np
+    H3=HEAD3D
+    kp=['sternocleido','trapezius','splenius','levator scapulae','scalen','platysma','semispinalis','longus colli','vertebra','atlas','axis']
+    dg=bpy.context.evaluated_depsgraph_get(); bm=bmesh.new(); hobs=[]
+    for ob in [o for o in bpy.data.objects if o.type=='MESH']:
+        nm=str(ob.get('name',ob.name)).lower()
+        _co=np.empty(len(ob.data.vertices)*3); ob.data.vertices.foreach_get('co',_co); _co=_co.reshape(-1,3)
+        _M=np.array(ob.matrix_world); czc=float((_co@_M[:3,:3].T+_M[:3,3])[:,2].mean()) if len(_co) else 0
+        jaw=any(k in nm for k in ['masseter','mandible','temporalis','buccinator','pterygoid','maxilla','zygomatic','risorius','depressor','mentalis','orbicularis','levator labii','nasal','incisivus'])
+        if any(k in nm for k in ['sternocleido','trapezius','splenius','semispinalis']) and H3.get('blendneck',True):
+            ev=ob.evaluated_get(dg); me=ev.to_mesh(); mw=ob.matrix_world; wv=[mw@v.co for v in me.vertices]
+            vmap={}
+            for p in me.polygons:
+                if all(wv[i].z>1.51 for i in p.vertices):
+                    for i in p.vertices:
+                        if i not in vmap: vmap[i]=bm.verts.new(wv[i])
+                    try: bm.faces.new([vmap[i] for i in p.vertices])
+                    except Exception: pass
+            ev.to_mesh_clear()
+        if not ((czc>1.46 or jaw) and not any(k in nm for k in kp)): continue
+        if not H3.get('ears',True) and 'external ear' in nm: continue
+        hobs.append(ob)
+        if any(k in nm for k in ['tooth','teeth','incisor','molar','canine','premolar','eyeball','lens','cornea','iris','tongue']): continue
+        ev=ob.evaluated_get(dg); me=ev.to_mesh(); mw=ob.matrix_world
+        vs=[bm.verts.new(mw@v.co) for v in me.vertices]
+        for p in me.polygons:
+            try: bm.faces.new([vs[i] for i in p.vertices])
+            except Exception: pass
+        ev.to_mesh_clear()
+    for ob in hobs: ob.hide_render=True
+    hm_=bpy.data.meshes.new('headmerged'); bm.to_mesh(hm_); bm.free()
+    ho=bpy.data.objects.new('HeadMerged',hm_); sc.collection.objects.link(ho)
+    V=H3.get('vox',0.004)
+    def add_remesh(): r=ho.modifiers.new('r','REMESH'); r.mode='VOXEL'; r.voxel_size=V; r.use_smooth_shade=True
+    def add_disp(st): d=ho.modifiers.new('d','DISPLACE'); d.direction='NORMAL'; d.mid_level=0.0; d.strength=st
+    add_remesh()
+    if H3.get('close',0): add_disp(H3['close']); add_remesh(); add_disp(-H3['close']); add_remesh()
+    if H3.get('open',0): add_disp(-H3['open']); add_remesh(); add_disp(H3['open']); add_remesh()
+    ls=ho.modifiers.new('ls','LAPLACIANSMOOTH'); ls.iterations=H3.get('smooth',4); ls.lambda_factor=0.6; ls.use_volume_preserve=True
+    ho.data.materials.append(mus); ho.data.materials.append(ol)
+    print('head3d merged',len(hobs))
+NFY=globals().get('NFY',-0.008)
+if globals().get('NECKFILL'):
+    import bmesh
+    for ob in bpy.data.objects:
+        nm=str(ob.get('name',ob.name)).lower()
+        if ob.type=='MESH' and any(k in nm for k in ['sternohyoid','omohyoid','sternothyroid','thyrohyoid','hyoid','thyroid','cricoid','laryn','trachea','cricothyroid','digastric','mylohyoid','stylohyoid','geniohyoid','epiglott','arytenoid']): ob.hide_render=True
+    nm2=bpy.data.meshes.new('neck'); bm=bmesh.new(); bmesh.ops.create_cone(bm,cap_ends=True,segments=48,radius1=1.0,radius2=1.0,depth=1.0)
+    for v in bm.verts:
+        x,y,z=v.co; t=z+0.5; k=1.0+0.30*max(0,(0.35-t))/0.35
+        NF=globals().get('NFR',(0.040,0.045,0.043))
+        yy=y*(NF[0] if y<0 else NF[1])*k
+        v.co=(x*NF[2]*k, NFY+yy, 1.34+t*0.26)
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+    bm.to_mesh(nm2); bm.free()
+    for p in nm2.polygons: p.use_smooth=True
+    nob=bpy.data.objects.new('NeckFill',nm2); sc.collection.objects.link(nob); nob.data.materials.append(mus); nob.data.materials.append(ol)
+if globals().get('HAIR'):
+    import bmesh, random
+    random.seed(HAIR.get('seed',7))
+    kp=['sternocleido','trapezius','splenius','levator scapulae','scalen','platysma','semispinalis','longus colli','omohyoid','sternohyoid','sternothyroid','vertebra','atlas','axis','external ear']
+    lo=[1e9]*3; hi=[-1e9]*3
+    for ob in [o for o in bpy.data.objects if o.type=='MESH']:
+        nm=str(ob.get('name',ob.name)).lower()
+        P=[ob.matrix_world@mathutils.Vector(c) for c in ob.bound_box]
+        if sum(p.z for p in P)/8>1.55 and not any(k in nm for k in kp) and not ob.hide_render:
+            for p in P:
+                for i in range(3): lo[i]=min(lo[i],p[i]); hi[i]=max(hi[i],p[i])
+    C=mathutils.Vector(((lo[0]+hi[0])/2,(lo[1]+hi[1])/2+0.004,hi[2]-(hi[0]-lo[0])*0.62))
+    R=mathutils.Vector(((hi[0]-lo[0])/2*1.04,(hi[1]-lo[1])/2*1.0,(hi[2]-C.z)*1.04))
+    print('hair head',lo,hi,C,R)
+    for ob in bpy.data.objects:
+        nm=str(ob.get('name',ob.name)).lower()
+        if ob.type=='MESH' and ('parietal bone' in nm or 'occipital bone' in nm): ob.hide_render=True
+    hm=toon('hair',HAIR['cols'])
+    if HAIR.get('mass'):
+        nt=hm.node_tree; MS=HAIR['mass']
+        gp=nt.nodes.new('ShaderNodeNewGeometry')
+        sub=nt.nodes.new('ShaderNodeVectorMath'); sub.operation='SUBTRACT'; sub.inputs[1].default_value=tuple(C)
+        nt.links.new(gp.outputs['Position'],sub.inputs[0])
+        nrmz=nt.nodes.new('ShaderNodeVectorMath'); nrmz.operation='NORMALIZE'; nt.links.new(sub.outputs[0],nrmz.inputs[0])
+        sc1=nt.nodes.new('ShaderNodeVectorMath'); sc1.operation='SCALE'; sc1.inputs['Scale'].default_value=MS
+        sc2=nt.nodes.new('ShaderNodeVectorMath'); sc2.operation='SCALE'; sc2.inputs['Scale'].default_value=1-MS
+        nt.links.new(nrmz.outputs[0],sc1.inputs[0]); nt.links.new(gp.outputs['Normal'],sc2.inputs[0])
+        ad=nt.nodes.new('ShaderNodeVectorMath'); ad.operation='ADD'; nt.links.new(sc1.outputs[0],ad.inputs[0]); nt.links.new(sc2.outputs[0],ad.inputs[1])
+        nn=nt.nodes.new('ShaderNodeVectorMath'); nn.operation='NORMALIZE'; nt.links.new(ad.outputs[0],nn.inputs[0])
+        for nd in list(nt.nodes):
+            if nd.type=='VECT_MATH' and nd.operation=='DOT_PRODUCT' and nd.inputs[0].is_linked and nd.inputs[0].links[0].from_node.type=='NEW_GEOMETRY':
+                nt.links.new(nn.outputs[0],nd.inputs[0])
+        HAIR['_massnode']=nn
+    if HAIR.get('shine'):
+        nt=hm.node_tree; em=[x for x in nt.nodes if x.type=='EMISSION'][0]; src=em.inputs['Color'].links[0].from_socket
+        g=nt.nodes.new('ShaderNodeNewGeometry')
+        dl=nt.nodes.new('ShaderNodeVectorMath'); dl.operation='DOT_PRODUCT'; dl.inputs[1].default_value=mathutils.Vector(rotL((-0.45,-0.55,0.70))).normalized()
+        du=nt.nodes.new('ShaderNodeVectorMath'); du.operation='DOT_PRODUCT'; du.inputs[1].default_value=(0,0,1)
+        _src=HAIR['_massnode'].outputs[0] if HAIR.get('_massnode') else g.outputs['Normal']
+        nt.links.new(_src,dl.inputs[0]); nt.links.new(_src,du.inputs[0])
+        m1=nt.nodes.new('ShaderNodeMath'); m1.operation='GREATER_THAN'; m1.inputs[1].default_value=HAIR['shine'][0]
+        m2=nt.nodes.new('ShaderNodeMath'); m2.operation='GREATER_THAN'; m2.inputs[1].default_value=HAIR['shine'][1]
+        m3=nt.nodes.new('ShaderNodeMath'); m3.operation='LESS_THAN'; m3.inputs[1].default_value=HAIR['shine'][2]
+        nt.links.new(dl.outputs['Value'],m1.inputs[0]); nt.links.new(du.outputs['Value'],m2.inputs[0]); nt.links.new(du.outputs['Value'],m3.inputs[0])
+        a1=nt.nodes.new('ShaderNodeMath'); a1.operation='MULTIPLY'; a2=nt.nodes.new('ShaderNodeMath'); a2.operation='MULTIPLY'
+        nt.links.new(m1.outputs[0],a1.inputs[0]); nt.links.new(m2.outputs[0],a1.inputs[1]); nt.links.new(a1.outputs[0],a2.inputs[0]); nt.links.new(m3.outputs[0],a2.inputs[1])
+        mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'
+        nt.links.new(a2.outputs[0],mx.inputs['Factor']); nt.links.new(src,mx.inputs['A']); mx.inputs['B'].default_value=lin(hexc(HAIR['shine'][3]))
+        nt.links.new(mx.outputs['Result'],em.inputs['Color'])
+    def hl(d): return HAIR.get('h0',-0.02)-0.28*d.y
+    me=bpy.data.meshes.new('cap'); bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=64,v_segments=40,radius=1.0)
+    dele=[v for v in bm.verts if v.co.z<hl(v.co.normalized())]
+    bmesh.ops.delete(bm,geom=dele,context='VERTS')
+    CS=HAIR.get('cap',1.07)
+    CZ=HAIR.get('capz',1.0)
+    for v in bm.verts: v.co=mathutils.Vector((C.x+v.co.x*R.x*CS,C.y+v.co.y*R.y*CS,C.z+v.co.z*R.z*CS*(1+(CZ-1)*max(0,v.co.z)**1.5)))
+    bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth=True
+    cap=bpy.data.objects.new('HairCap',me); sc.collection.objects.link(cap); me.materials.append(hm); me.materials.append(ol)
+    def spike(name,p,dirv,L,r0,grav,nrm,flat=0.42,bend=0.0,curl=None,wave=0.0,wph=0.0,tipc=None,soft=False,wf=1.6,tr=0.0,tp=0.0):
+        curl=curl if curl is not None else mathutils.Vector((0,0,0)); tipc=tipc if tipc is not None else mathutils.Vector((0,0,0))
+        TCM=HAIR.get('tcmax',9.0)
+        if tipc.length>TCM: tipc=tipc.normalized()*TCM
+        _sd=nrm.cross(dirv.normalized()); _sd=_sd.normalized() if _sd.length>1e-6 else mathutils.Vector((1,0,0))
+        dirv=dirv.normalized(); g=mathutils.Vector((0,0,-1))
+        segs=14 if soft else 8; ring=10; vs=[]; fs=[]
+        if name in globals().get('DBGH',()): print('DBGH',name,'d',tuple(round(x,3) for x in nrm),'dir',tuple(round(x,3) for x in dirv),'L',round(L,3),'grav',round(grav,2),'bend',round(bend,2),'wave',round(wave,3),'wf',round(wf,2),'tipc',tuple(round(x,2) for x in tipc),'curl',tuple(round(x,2) for x in curl))
+        pts=[p+dirv*L*t+g*grav*L*t*t+nrm*bend*L*t*t+curl*L*t*t+_sd*wave*L*math.sin(math.pi*wf*t+wph)*t+tipc*L*t**3 for t in [i/segs for i in range(segs+1)]]
+        for i,c in enumerate(pts):
+            tan=(pts[min(i+1,segs)]-pts[max(i-1,0)]).normalized()
+            bb=(nrm-tan*nrm.dot(tan)).normalized(); aa=tan.cross(bb).normalized()
+            t=i/segs; r=r0*(tr+(1-tr)*((1-t**tp) if tp>0 else (1-t)**(1.0 if soft else 1.25)))*((0.80+0.20*min(1.0,t/0.2)) if soft else (0.35+0.65*min(1.0,t/0.28)**0.6))
+            if i==segs:
+                if tr>0: c=pts[segs-1]+(pts[segs]-pts[segs-1]).normalized()*r0*tr*0.9
+                vs.append(tuple(c)); continue
+            for k in range(ring):
+                an=2*math.pi*k/ring; q=c+aa*math.cos(an)*r+bb*math.sin(an)*r*flat; vs.append(tuple(q))
+        for i in range(segs-1):
+            for k in range(ring): fs.append((i*ring+k,i*ring+(k+1)%ring,(i+1)*ring+(k+1)%ring,(i+1)*ring+k))
+        tip=len(vs)-1; last=(segs-1)*ring
+        for k in range(ring): fs.append((last+k,last+(k+1)%ring,tip))
+        fs.append(tuple(range(ring))[::-1])
+        m=bpy.data.meshes.new(name); m.from_pydata(vs,[],fs); m.update()
+        for pp in m.polygons: pp.use_smooth=True
+        o=bpy.data.objects.new(name,m); sc.collection.objects.link(o); m.materials.append(hm); m.materials.append(ol)
+    def onsurf(d,k=1.0):
+        kz=k*(1+(CZ-1)*max(0,d.z)**1.5) if d.z>0 else k
+        return mathutils.Vector((C.x+d.x*R.x*k,C.y+d.y*R.y*k,C.z+d.z*R.z*kz))
+    n=0
+    # bangs across the front hairline
+    NB=HAIR.get('bangs',7)
+    for i in range(NB):
+        u=(i/(NB-1))*2-1
+        d=mathutils.Vector((u*0.62,-0.70,0.42)).normalized()
+        p=onsurf(d,0.95); nrm=d.copy()
+        dv=mathutils.Vector((u*0.35+random.uniform(-0.08,0.08),-0.30,-1.0))
+        spike('Hair%03d'%n,p,dv,random.uniform(0.085,0.115)*HAIR.get('bl',1.0),random.uniform(0.040,0.050),0.05,nrm,bend=0.15); n+=1
+    # ---- flow-based clumps covering the whole scalp
+    Wv=mathutils.Vector(HAIR.get('whorl',(0.0,0.45,0.89))).normalized()
+    wn=Wv.copy(); wa=(wn.cross(mathutils.Vector((1,0,0)))).normalized(); wb=wn.cross(wa).normalized()
+    for k in range(HAIR.get('whorlcover',6)):
+        an=2*math.pi*k/6+0.3; tg=(wa*math.cos(an)+wb*math.sin(an))
+        spike('Hair%03d'%n,onsurf(Wv,0.94),tg*0.95+wn*0.12,random.uniform(0.10,0.13),random.uniform(0.05,0.062),0.15,wn,bend=-0.1); n+=1
+    W=mathutils.Vector(HAIR.get('whorl',(0.0,0.45,0.89))).normalized()
+    NC=HAIR.get('n',80); gold=math.pi*(3-math.sqrt(5)); made=0
+    for i in range(NC*3):
+        if made>=NC: break
+        zz=1-2*(i+0.5)/(NC*3); rr=math.sqrt(max(0,1-zz*zz)); th=gold*i
+        d=mathutils.Vector((rr*math.cos(th),rr*math.sin(th),zz))
+        if d.z<hl(d)+0.03: continue
+        if d.y<-0.45 and d.z<0.55: continue          # lower fringe = explicit bangs
+        p=onsurf(d,0.96); nrm=d.copy()
+        flow=(d-W*d.dot(W)); flow=flow-nrm*flow.dot(nrm)
+        if flow.length<1e-3: flow=mathutils.Vector((0,1,0))-nrm*nrm.y
+        flow.normalize(); side=nrm.cross(flow).normalized()
+        az=math.radians(random.uniform(-40,40)); tang=(flow*math.cos(az)+side*math.sin(az)).normalized()
+        lift=math.radians(random.uniform(4,26) if d.z<0.85 else random.uniform(3,16))
+        dv=tang*math.cos(lift)+nrm*math.sin(lift)
+        u=random.random()
+        if u<0.25: r0=random.uniform(0.058,0.072); L=random.uniform(0.12,0.16)
+        elif u<0.75: r0=random.uniform(0.040,0.052); L=random.uniform(0.09,0.13)
+        else: r0=random.uniform(0.024,0.034); L=random.uniform(0.06,0.10)
+        L*=HAIR.get('sl',1.0)*(0.75 if abs(d.z)<0.5 else 1.0)
+        grav=random.uniform(0.25,0.60)*(0.4 if d.z>0.8 else 1.0)
+        curl=side*random.uniform(-0.35,0.35)
+        spike('Hair%03d'%n,p,dv,L,r0,grav,nrm,bend=random.uniform(-0.15,0.35),curl=curl); n+=1; made+=1
+    if HAIR.get('style')=='messy':
+        rnd=random.uniform; RV=lambda: mathutils.Vector((random.gauss(0,1),random.gauss(0,1),random.gauss(0,1))).normalized()
+        # long heavy bangs over the face
+        NB=HAIR.get('mbangs',12)
+        for i in range(NB):
+            u=(i/(NB-1))*2-1
+            d=mathutils.Vector((u*0.70,-0.66,0.42+0.18*(1-abs(u))+rnd(-0.06,0.06))).normalized()
+            p=onsurf(d,0.97); nrm=d.copy()
+            dv=mathutils.Vector((u*0.30+rnd(-0.12,0.12),-0.55,-1.0))
+            L=rnd(0.13,0.17)*(1.0-0.25*abs(u))*HAIR.get('bl',1.0)
+            LW=HAIR.get('lwv',1.0); PT=HAIR.get('part',0.0)
+            if PT and abs(u-PT)<0.10: L*=0.75
+            dv=dv+mathutils.Vector(((u-PT)*HAIR.get('bsweep',0.12)*(1 if PT else 0),0,0))
+            L*=rnd(0.75,1.2)
+            sg=1 if i%2 else -1
+            if HAIR.get('blv'):
+                _br=random.Random(1000+i); L*=_br.uniform(*HAIR['blv'])*(1.0-HAIR.get('bedge',0.0)*abs(u)**2)
+                tipc_b=mathutils.Vector(((1 if u>PT else -1)*_br.uniform(*HAIR.get('bflip2',(0.1,0.2))),0.12,0))
+            spike('Hair%03d'%n,p,dv,L,rnd(0.032,0.048)*HAIR.get('rs',1.0),0.35,nrm,flat=0.35,bend=0.25,wave=rnd(0.07,0.12)*LW*random.choice([-1,1]),wph=rnd(0,1),wf=rnd(1.4,1.9),tipc=(lambda _leg: tipc_b if HAIR.get('blv') else _leg)(mathutils.Vector((sg*rnd(*HAIR.get('bflip',(0.06,0.14))),0.12,rnd(*HAIR.get('bflipz',(0,0)))))),soft=True,tr=HAIR.get('trb',0.0),tp=HAIR.get('tpb',0.0)); n+=1
+        # main soft clumps: lift on top, then fall
+        W=mathutils.Vector(HAIR.get('whorl',(0.0,0.45,0.89))).normalized()
+        NC=HAIR.get('mn',95); gold=math.pi*(3-math.sqrt(5)); made=0
+        for i in range(NC*3):
+            if made>=NC: break
+            zz=1-2*(i+0.5)/(NC*3); rr=math.sqrt(max(0,1-zz*zz)); th=gold*i
+            d=mathutils.Vector((rr*math.cos(th),rr*math.sin(th),zz))
+            if d.z<hl(d)+0.03: continue
+            if d.y<-0.5 and d.z<0.6: continue
+            p=onsurf(d,0.96); nrm=d.copy()
+            flow=(d-W*d.dot(W)); flow=flow-nrm*flow.dot(nrm)
+            if flow.length<1e-3: flow=mathutils.Vector((0,1,0))-nrm*nrm.y
+            flow.normalize(); side=nrm.cross(flow).normalized()
+            az=math.radians(rnd(-HAIR.get('azj',55),HAIR.get('azj',55)))
+            _cr=random.random()<HAIR.get('cross',0.0); _ca=random.choice([-1,1])*math.radians(rnd(70,110))
+            if _cr and d.z>=0.6: az+=_ca
+            tang=(flow*math.cos(az)+side*math.sin(az)).normalized()
+            lift=math.radians(rnd(*HAIR.get('liftt',(18,34))) if d.z>0.6 else rnd(*HAIR.get('lifts',(2,12))))
+            dv=tang*math.cos(lift)+nrm*math.sin(lift)
+            u=random.random()
+            if u<0.3: r0=rnd(0.050,0.062); L=rnd(0.08,0.11)
+            elif u<0.8: r0=rnd(0.036,0.046); L=rnd(0.065,0.09)
+            else: r0=rnd(0.022,0.030); L=rnd(0.05,0.07)
+            grav=rnd(*HAIR.get('gravl',(0.7,1.1))) if d.z<0.6 else (rnd(*HAIR.get('gravm',HAIR.get('gravt',(0.45,0.8)))) if d.z<HAIR.get('mz',0.0) else rnd(*HAIR.get('gravt',(0.45,0.8))))
+            lw_=HAIR.get('lwv',1.0) if d.z<0.6 else 1.0
+            if d.z<0.6:
+                L*=rnd(0.7,1.3)*(HAIR.get('sideburn',1.0) if (d.y<0.1 and d.z<HAIR.get('sbz',0.35)) else 1.0)*HAIR.get('lowl',1.0)
+                tang2=(tang+side*rnd(-0.2,0.2)*(lw_-1)).normalized(); dv=tang2*math.cos(lift)+nrm*math.sin(lift)
+            spike('Hair%03d'%n,p,dv,L*HAIR.get('sl',1.0)*(0.85 if d.y>0.4 and d.z<0.3 else 1.0)*(HAIR.get('frontl',1.0) if d.y<-0.2 else 1.0),r0*HAIR.get('rs',1.0)*(HAIR.get('lowr',1.0) if d.z<0.6 else 1.0),grav,nrm,flat=0.38,tr=(HAIR.get('trl',0.0) if d.z<0.6 else HAIR.get('trt',0.0)),tp=(HAIR.get('tpl',0.0) if d.z<0.6 else HAIR.get('tpt',0.0)),wf=(rnd(2.2,3.0) if lw_>1 else 1.6),bend=rnd(-0.25,0.05) if d.z<0.6 else rnd(*HAIR.get('bendt',(0.0,0.25))),curl=side*rnd(-0.3,0.3),wave=min(HAIR.get('wmax',9.0),rnd(0.10,0.22)*HAIR.get('wv',1.0)*lw_)*random.choice([-1,1]),wph=rnd(0,2),tipc=(mathutils.Vector((0,0,rnd(*HAIR.get('flipz',(0,0))))) if d.z<0.6 else mathutils.Vector((0,0,0)))+side*rnd(-0.45,0.45)*HAIR.get('tcs',1.0)*lw_+nrm*((random.choice(HAIR.get('tipn',[0.5,-0.4,-0.7]))*rnd(0.2,0.5)*lw_) if d.z<0.6 else rnd(0,0.3)),soft=True); n+=1; made+=1
+        # thin curling flyaways
+        for i in range(HAIR.get('wisps',12)):
+            for _ in range(50):
+                d=RV()
+                if d.z>hl(d)+0.10 and not (d.y<-0.55 and d.z<0.5): break
+            p=onsurf(d,0.99); nrm=d.copy(); side=nrm.cross(mathutils.Vector((0,0,1))); side=side.normalized() if side.length>1e-3 else mathutils.Vector((1,0,0))
+            dv=nrm*rnd(0.3,0.8)+side*rnd(-0.8,0.8)+mathutils.Vector((0,0.3,-0.2))
+            spike('Hair%03d'%n,p,dv,rnd(0.05,0.09),rnd(0.006,0.010),rnd(0.2,0.6),nrm,flat=0.6,bend=rnd(-0.2,0.5),wave=rnd(0.15,0.3)*random.choice([-1,1]),wph=rnd(0,3),tipc=side*rnd(-0.6,0.6),soft=True); n+=1
+    print('hair spikes',n)
+
+if globals().get('FACEWRAP'):
+    import bmesh
+    kp=['sternocleido','trapezius','splenius','levator scapulae','scalen','platysma','semispinalis','longus colli','omohyoid','sternohyoid','sternothyroid','vertebra','atlas','axis']
+    bm=bmesh.new(); hb=[1e9,-1e9,1e9,-1e9,1e9,-1e9]; hobs=[]
+    for ob in [o for o in bpy.data.objects if o.type=='MESH']:
+        P=[ob.matrix_world@mathutils.Vector(c) for c in ob.bound_box]; czc=sum(p.z for p in P)/8
+        nm=str(ob.get('name',ob.name)).lower()
+        jaw=any(k in nm for k in ['masseter','mandible','temporalis','buccinator','pterygoid','digastric','mylohyoid','geniohyoid','hyoid'])
+        if any(k in nm for k in kp) and 'vertebra' not in nm and max(p.z for p in P)>1.50:
+            mw=ob.matrix_world
+            for v in ob.data.vertices:
+                wv=mw@v.co
+                if wv.z>1.50: bm.verts.new(wv)
+            continue
+        if (czc>1.47 or jaw) and not any(k in nm for k in kp) and 'external ear' not in nm:
+            hobs.append(ob); mw=ob.matrix_world
+            if globals().get('NONOSE') and any(k in nm for k in ['nasal','nasalis','nose','procerus','levator labii','oris','labii','mentalis','risorius','incisivus','depressor septi','nasi','tooth','teeth','incisor','molar','canine','premolar','concha','septum','vomer','lacrimal']): continue
+            vs=[bm.verts.new(mw@v.co) for v in ob.data.vertices]
+            for p in ob.data.polygons:
+                try: bm.faces.new([vs[i] for i in p.vertices])
+                except Exception: pass
+            for p in P:
+                hb[0]=min(hb[0],p.x);hb[1]=max(hb[1],p.x);hb[2]=min(hb[2],p.y);hb[3]=max(hb[3],p.y);hb[4]=min(hb[4],p.z);hb[5]=max(hb[5],p.z)
+    tm=bpy.data.meshes.new('ht'); bm.to_mesh(tm); bm.free()
+    tgt=bpy.data.objects.new('HeadTarget',tm); sc.collection.objects.link(tgt); tgt.hide_render=True
+    for ob in hobs: ob.hide_render=True
+    bm=bmesh.new(); bm.from_mesh(tm)
+    _zs=[v.co.z for v in bm.verts]; _z0=min(_zs); _z1=max(_zs); _zm=_z0+(_z1-_z0)*0.55
+    _cx=sum(v.co.x for v in bm.verts)/len(bm.verts)
+    for v in bm.verts:
+        if v.co.z<_zm:
+            t=(_zm-v.co.z)/(_zm-_z0); v.co.x=_cx+(v.co.x-_cx)*(1+JAWW*math.sin(math.pi*min(t,1)*0.85))
+    bmesh.ops.convex_hull(bm,input=bm.verts[:])
+    for f in [f for f in bm.faces if False]: pass
+    hm=bpy.data.meshes.new('hw'); bm.to_mesh(hm); bm.free()
+    hw=bpy.data.objects.new('HeadWrap',hm); sc.collection.objects.link(hw)
+    # drop interior verts left by hull op
+    bm=bmesh.new(); bm.from_mesh(hm)
+    loose=[v for v in bm.verts if not v.link_faces]; bmesh.ops.delete(bm,geom=loose,context='VERTS'); bm.to_mesh(hm); bm.free()
+    rm_=hw.modifiers.new('rm','REMESH'); rm_.mode='VOXEL'; rm_.voxel_size=0.004
+    ls_=hw.modifiers.new('ls','LAPLACIANSMOOTH'); ls_.iterations=FACEWRAP; ls_.lambda_factor=1.0; ls_.use_volume_preserve=True
+    ls2=hw.modifiers.new('ls2','LAPLACIANSMOOTH'); ls2.iterations=6; ls2.lambda_factor=0.6; ls2.use_volume_preserve=True
+    for p in hm.polygons: p.use_smooth=True
+    hw.data.materials.append(mus); hw.data.materials.append(ol)
+    print('headwrap done',len(hobs))
+
+if globals().get('FACELESS'):
+    import bmesh
+    keep=['sternocleido','trapezius','splenius','levator scapulae','scalen','platysma','semispinalis','longus colli','omohyoid','sternohyoid','sternothyroid','vertebra','atlas','axis']
+    hb=[1e9,-1e9,1e9,-1e9,1e9,-1e9]; rm=[]
+    for ob in [o for o in bpy.data.objects if o.type=='MESH']:
+        P=[ob.matrix_world@mathutils.Vector(c) for c in ob.bound_box]
+        cz=sum(p.z for p in P)/8; nm=str(ob.get('name',ob.name)).lower()
+        throat=any(k in nm for k in ['hyoid','larynx','laryn','thyroid','cricoid','digastric','mylohyoid','stylohyoid','geniohyoid','thyrohyoid','trachea','epiglott','arytenoid','constrictor'])
+        if throat or any(k in nm for k in ['omohyoid','sternohyoid','sternothyroid']): rm.append(ob); continue
+        if cz>HEAD_Z and not any(k in nm for k in keep):
+            for p in P:
+                hb[0]=min(hb[0],p.x);hb[1]=max(hb[1],p.x);hb[2]=min(hb[2],p.y);hb[3]=max(hb[3],p.y);hb[4]=min(hb[4],p.z);hb[5]=max(hb[5],p.z)
+            rm.append(ob)
+    for ob in rm: bpy.data.objects.remove(ob)
+    print('removed head parts',len(rm),hb)
+    cx=(hb[0]+hb[1])/2; cy=(hb[2]+hb[3])/2; cz=(hb[4]+hb[5])/2
+    rx=0.079; ry=(hb[3]-hb[2])/2*0.93; rz=(hb[5]-hb[4])/2*0.97; cz=cz-0.004
+    me=bpy.data.meshes.new('head'); bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=64,v_segments=48,radius=1.0)
+    for v in bm.verts:
+        x,y,z=v.co
+        t=max(0.0,-z)            # lower half taper toward jaw/chin
+        x*=1-0.24*t**1.6; y*=1-0.06*t
+        if z>0: x*=1+0.04*z*(1-z)
+        if y<0: y*=1.0
+        v.co=(cx+x*rx, cy+y*ry, cz+z*rz)
+    bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth=True
+    hob=bpy.data.objects.new('Head',me); sc.collection.objects.link(hob)
+    hob.data.materials.append(mus); hob.data.materials.append(ol)
+    nm2=bpy.data.meshes.new('neck'); bm=bmesh.new(); bmesh.ops.create_cone(bm,cap_ends=True,segments=48,radius1=1.0,radius2=1.0,depth=1.0)
+    for v in bm.verts:
+        x,y,z=v.co; k=1.0+0.18*(0.5-z)
+        v.co=(cx+x*0.040*k, cy+0.006+y*0.045*k, 1.43+(z+0.5)*0.12)
+    bm.to_mesh(nm2); bm.free()
+    for p in nm2.polygons: p.use_smooth=True
+    nob=bpy.data.objects.new('NeckFill',nm2); sc.collection.objects.link(nob); nob.data.materials.append(mus); nob.data.materials.append(ol)
+
+if globals().get('SHORTS',False):
+    # ---- shorts: lofted from body cross-sections
+    import numpy as np
+    from scipy.spatial import ConvexHull
+    SH_TOP=0.975; SH_BOT=0.665; ZC=0.83; OFF=0.008
+    pts=[]
+    for ob in [o for o in bpy.data.objects if o.type=='MESH']:
+        mw=ob.matrix_world; P=[mw@mathutils.Vector(c) for c in ob.bound_box]
+        if max(p.z for p in P)<SH_BOT-0.02 or min(p.z for p in P)>SH_TOP+0.02: continue
+        if abs(sum(p.x for p in P)/8)>0.195: continue
+        co=np.empty(len(ob.data.vertices)*3); ob.data.vertices.foreach_get('co',co); co=co.reshape(-1,3)
+        M=np.array(mw); co=co@M[:3,:3].T+M[:3,3]
+        pts.append(co[(co[:,2]>SH_BOT-0.03)&(co[:,2]<SH_TOP+0.03)])
+    pts=np.vstack(pts)
+    N=96
+    from scipy.ndimage import maximum_filter1d, gaussian_filter1d, gaussian_filter
+    def tube(sel,z0,z1,off=None):
+        off=OFF if off is None else off
+        zs=np.arange(z0,z1+1e-6,0.005); P=pts[sel]
+        cs=[];R=[]
+        for z in zs:
+            q=P[np.abs(P[:,2]-z)<0.02][:,:2]
+            c=q.mean(0) if len(q) else np.zeros(2); cs.append(c)
+        cs=np.array(cs); cs=np.stack([gaussian_filter1d(cs[:,0],4,mode='nearest'),gaussian_filter1d(cs[:,1],4,mode='nearest')],1)
+        for z,c in zip(zs,cs):
+            q=P[np.abs(P[:,2]-z)<0.02][:,:2]-c
+            ang=(np.arctan2(q[:,1],q[:,0])%(2*math.pi)); rad=np.hypot(q[:,0],q[:,1])
+            b=(ang/(2*math.pi)*N).astype(int)%N; r=np.zeros(N); np.maximum.at(r,b,rad)
+            if (r==0).any():
+                k=np.where(r>0)[0]; r=np.interp(np.arange(N),k,r[k],period=N)
+            R.append(r)
+        R=np.array(R)
+        R=maximum_filter1d(R,5,axis=1,mode='wrap'); R=maximum_filter1d(R,5,axis=0,mode='nearest')
+        R=gaussian_filter(R,(2,2),mode=('nearest','wrap'))+off
+        vs=[];fs=[]
+        for j,(z,c) in enumerate(zip(zs,cs)):
+            for k in range(N):
+                a=2*math.pi*(k+0.5)/N; vs.append((c[0]+math.cos(a)*R[j,k],c[1]+math.sin(a)*R[j,k],z))
+        for j in range(len(zs)-1):
+            for k in range(N): fs.append((j*N+k,j*N+(k+1)%N,(j+1)*N+(k+1)%N,(j+1)*N+k))
+        return vs,fs
+    allsel=np.ones(len(pts),bool)
+    parts=[tube(allsel,ZC-0.045,SH_TOP),tube(pts[:,0]<0,SH_BOT,ZC),tube(pts[:,0]>0,SH_BOT,ZC)]
+    V=[];F=[]
+    for vs,fs in parts:
+        o=len(V); V+=vs; F+=[tuple(i+o for i in f) for f in fs]
+    shm=bpy.data.meshes.new('shorts'); shm.from_pydata(V,[],F); shm.update()
+    for p in shm.polygons: p.use_smooth=True
+    sho=bpy.data.objects.new('Shorts',shm); sc.collection.objects.link(sho)
+    shorts_mat=toon('shorts',['#1b1c24','#2c2d38','#3d3f4d','#5a5c6d'])
+    sho.data.materials.append(shorts_mat); sho['layer']='shorts'
+    vs,fs=tube(allsel,SH_TOP-0.028,SH_TOP+0.004,off=OFF+0.005)
+    wm=bpy.data.meshes.new('wb'); wm.from_pydata(vs,[],fs); wm.update()
+    for p in wm.polygons: p.use_smooth=True
+    wbo=bpy.data.objects.new('Waistband',wm); sc.collection.objects.link(wbo); wbo.data.materials.append(shorts_mat)
+    
+# camera
+mins=[1e9]*3; maxs=[-1e9]*3
+for ob in bpy.data.objects:
+    if ob.type!='MESH': continue
+    if ob.name.startswith('Hair') or ob.hide_render: continue
+    for c in ob.bound_box:
+        w=ob.matrix_world@mathutils.Vector(c)
+        for i in range(3): mins[i]=min(mins[i],w[i]); maxs[i]=max(maxs[i],w[i])
+print('bounds',mins,maxs)
+cx=(mins[0]+maxs[0])/2; cy=(mins[1]+maxs[1])/2; cz=(mins[2]+maxs[2])/2; hgt=maxs[2]-mins[2]
+cam=bpy.data.cameras.new('c'); cam.type='ORTHO'; cam.ortho_scale=hgt*1.06
+co=bpy.data.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co
+AZ={'front':0,'back':180,'side':90,'34':35}.get(VIEW,0); _a=math.radians(AZ)
+co.location=(cx+3*math.sin(_a),cy-3*math.cos(_a),cz); co.rotation_euler=(math.radians(90),0,_a)
+sc.render.engine='CYCLES'; sc.cycles.samples=24; sc.cycles.use_denoising=False; sc.cycles.device='CPU'
+sc.render.resolution_x=1200; sc.render.resolution_y=2400
+sc.render.film_transparent=False
+w=bpy.data.worlds.new('w'); w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=lin(hexc('#F4EFE6')); sc.world=w
+sc.view_settings.view_transform='Standard'
+sc.render.filepath=OUT
+if globals().get('PROBE'):
+    dg=bpy.context.evaluated_depsgraph_get()
+    for x in (0.05,0.09,-0.09):
+        for z in (0.86,0.88,0.90):
+            h=sc.ray_cast(dg,mathutils.Vector((x,3,z)),mathutils.Vector((0,-1,0)))
+            print('PROBE',x,z,h[0],round(h[1].y,4),h[4].name if h[4] else None)
+    raise SystemExit
+t=time.time(); bpy.ops.render.render(write_still=True); print('render',time.time()-t)
+
+# ID pass
+meshes=[o for o in bpy.data.objects if o.type=='MESH']
+import json; json.dump([o.get('name',o.name) for o in meshes],open(OUT.replace('.png','_ids.json'),'w'))
+for i,ob in enumerate(meshes,1):
+    m=bpy.data.materials.new('id%d'%i); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
+    o=nt.nodes.new('ShaderNodeOutputMaterial'); em=nt.nodes.new('ShaderNodeEmission')
+    c=lin((((i&31)*8+4)/255,(((i>>5)&31)*8+4)/255,(((i>>10)&31)*8+4)/255))
+    em.inputs['Color'].default_value=c; nt.links.new(em.outputs[0],o.inputs[0])
+    ob.data.materials.clear(); ob.data.materials.append(m)
+sc.world.node_tree.nodes['Background'].inputs[0].default_value=(0,0,0,1)
+sc.cycles.samples=1; sc.cycles.filter_width=0.01; sc.cycles.max_bounces=0
+sc.view_settings.view_transform='Standard'; sc.view_settings.look='None'
+sc.render.image_settings.color_depth='8'
+sc.render.filepath=OUT.replace('.png','_id.png')
+bpy.ops.render.render(write_still=True); print('idpass done')
+# normal pass
+nm=bpy.data.materials.new('nrm'); nm.use_nodes=True; nt=nm.node_tree; nt.nodes.clear()
+o=nt.nodes.new('ShaderNodeOutputMaterial'); em=nt.nodes.new('ShaderNodeEmission'); g=nt.nodes.new('ShaderNodeNewGeometry')
+ma=nt.nodes.new('ShaderNodeVectorMath'); ma.operation='MULTIPLY_ADD'; ma.inputs[1].default_value=(0.5,0.5,0.5); ma.inputs[2].default_value=(0.5,0.5,0.5)
+nt.links.new(g.outputs['Normal'],ma.inputs[0]); nt.links.new(ma.outputs[0],em.inputs['Color']); nt.links.new(em.outputs[0],o.inputs[0])
+for ob in meshes:
+    ob.data.materials.clear(); ob.data.materials.append(nm)
+sc.view_settings.view_transform='Raw' if 'Raw' in [i.identifier for i in sc.view_settings.bl_rna.properties['view_transform'].enum_items] else 'Standard'
+sc.cycles.samples=8; sc.cycles.filter_width=1.0
+sc.render.filepath=OUT.replace('.png','_n.png'); bpy.ops.render.render(write_still=True); print('npass done')
