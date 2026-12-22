@@ -47,6 +47,12 @@ Caveat: click-through and watch time are private, so this shows what went with v
 
 ## 2. Character decisions
 
+- **Dec 22 2026: model v5 (new base sheet, `renders/delivered/Model_v5_turnaround.png`).** Peach/tan skin instead of gold, matte two-tone cel shading, few bold tapered lines, wider waist, rebuilt hands/feet/hair/shorts, relaxed stance. Run from `pipeline/` (copy `model/v5/base_relax.blend` next to it):
+  `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel5_scene.py base_relax.blend /tmp/v5 && bash sheet5.sh`
+  `cel5_scene.py` fuses all anatomy pieces into one skin and builds the hands, feet, shorts and hair (`locks.py`); `cel5_draw.py` does the shading and lines (`features.py` = hand-placed lines per view). EL/WR = left elbow and wrist position.
+  Why the old look was scratchy: lines were traced from the borders of 600+ separate anatomy meshes. Fusing the skin and placing lines by hand fixes it.
+  Not done yet: v5 has only been built in the standing pose. Lines in `features.py` are placed for that pose, so new poses need their own, and the new hands have no gripping version yet. The thumbnail (v41) still uses the old gold model.
+
 - **Dec 21 2026: switched from gold to a human anime skin tone (One Punch Man style).** Flat peach cel shading: `skin.env` (palette `S5 = #a3604c / #da9676 / #f6c6a3 / #ffe2c9`, rim `#ffe6d2`) for new renders; `skinswap.py` converts existing gold renders by mapping each pixel along the gold shading ramp to the same spot on the skin ramp (keeps the anatomy cutaway, hair, shorts, props and background untouched).
 - Recolour gotchas found: a loose colour mask also catches dark grey props, the hair and the plain render background; gold antialiasing around the cutaway window and in the refracting sweat drops needs including; and very light skin highlights get keyed out as background unless the cut-out comes from the original render (`ALPHASRC`).
 
