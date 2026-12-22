@@ -40,7 +40,14 @@ Other versions as built:
   `python3 skinswap.py ../renders/base/d_sw.png d_sw_skin.png ../renders/base/dg_final.png ../renders/base/d_cut.png`
   `ALPHASRC=../renders/base/d_sw.png BG=charcoal_darker SHX=0 SHY=15 SHA=1 SHC=0.03,0.03,0.035 GRAD=0.80,0.80,0.82 OLW=0.17 FONT=Anton SLANT=0.10 FITW=432 FLINES=0 FX=695 FY=330 MARGIN=60 XOFF=6 python3 compose3.py d_sw_skin.png Thumbnail_v33.png 470 3200 0 3200 0.40 -120 -15 192 74 240 -78 240`
   (`ALPHASRC` is needed because the brightest skin highlights are close to the render's background colour.)
-- **v36 (current): v35 with fixed body lines.** After `props_steel.py`, run:
+- **v37 (current): v36 with the boxy notch on the left of the shoulder smoothed** into one curve from neck to delt (and the squiggle beside it removed). After v36's `strayfix.py`:
+  ```
+  python3 notchfix.py d_sw_skin_fix.png ../renders/base/d_sw.png d_sw_skin_n.png d_sw_n.png 1810 1260 1990 1400 32
+  python3 notchfix.py d_sw_skin_n.png d_sw_n.png d_sw_skin_nb.png d_sw_nb.png 1820 1290 1915 1375 42
+  python3 rimfix.py d_sw_skin_nb.png d_sw_nb.png ../renders/base/dg d_sw_skin_n2.png 12 48 0.8
+  ```
+  then compose3 (`ALPHASRC=d_sw_nb.png`) + zoom2 as v36, using `d_sw_skin_n2.png`. `notchfix.py` closes the silhouette inside a box (x0 y0 x1 y1, radius r) and writes a matching alpha source; too big a radius creates new spikes, so use small boxes.
+- v36: v35 with fixed body lines.** After `props_steel.py`, run:
   ```
   python3 closelines.py d_sw_skin_p.png ../renders/base/d_sw.png ../renders/base/dg d_sw_skin_pc.png 70      # extend loose line ends to the next line/edge
   python3 rimfix.py d_sw_skin_pc.png ../renders/base/d_sw.png ../renders/base/dg d_sw_skin_pcr.png 12 48 0.8  # even outer outline + blend the white rim band
