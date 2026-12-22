@@ -40,7 +40,8 @@ Other versions as built:
   `python3 skinswap.py ../renders/base/d_sw.png d_sw_skin.png ../renders/base/dg_final.png ../renders/base/d_cut.png`
   `ALPHASRC=../renders/base/d_sw.png BG=charcoal_darker SHX=0 SHY=15 SHA=1 SHC=0.03,0.03,0.035 GRAD=0.80,0.80,0.82 OLW=0.17 FONT=Anton SLANT=0.10 FITW=432 FLINES=0 FX=695 FY=330 MARGIN=60 XOFF=6 python3 compose3.py d_sw_skin.png Thumbnail_v33.png 470 3200 0 3200 0.40 -120 -15 192 74 240 -78 240`
   (`ALPHASRC` is needed because the brightest skin highlights are close to the render's background colour.)
-- **v39 (current): full layout redesign.** "won't / grow." stacked big on the left, character about 20% bigger on the right (scale 0.47), the bubble replaced by a red "20 MUSCLES" tag plus a bold white arrow to the cut-open forearm, and the red muscles made about 18% brighter. Built from v37's `d_sw_skin_n2.png`:
+- **v40 (current): the gold strain version (anger mark + shaking hands, as in v22) in the v39 layout.** Gold `d_sw.png` → `props_steel.py` → the two `notchfix.py` passes → `strain.py dg in out 2005 880 58` → `redpop.py` 1.18 → `layout.py` / `tagarrow.py` with v39's settings. The cut-out shape must include the shake marks, which sit outside the body (alpha source `d_sw_gnb_s.png`).
+- v39: full layout redesign. "won't / grow." stacked big on the left, character about 20% bigger on the right (scale 0.47), the bubble replaced by a red "20 MUSCLES" tag plus a bold white arrow to the cut-open forearm, and the red muscles made about 18% brighter. Built from v37's `d_sw_skin_n2.png`:
   ```
   python3 redpop.py d_sw_skin_n2.png d_sw_skin_rp.png ../renders/base/win_mask.png 1.18 1.0
   python3 layout.py '{"src":"d_sw_skin_rp.png","s":0.47,"head":[892,170],"fitw":412,"ty":218,"margin":67,"fx":920,"fy":365,"env":{"STACK":1,"LINEH":0.93}}' base39.png
