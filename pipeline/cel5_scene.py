@@ -35,7 +35,7 @@ def shape(V,g):
         if g=='shorts': k=np.where(z<0.90,1-0.05*np.clip((0.90-z)/0.2,0,1),1+WAIST*b01(z,1.03,0.095)*0.95)
         V[:,0]*=k
     if g=='leg':
-        cx=np.sign(V[:,0])*np.interp(z,[0.05,0.3,0.5,0.9],[0.07,0.075,0.078,0.09]); cy=np.interp(z,[0.05,0.3,0.5,0.9],[0.02,0.02,0.01,0.01]); k=1+LEG*np.clip((z-0.10)/0.12,0,1); V[:,0]=cx+(V[:,0]-cx)*k; V[:,1]=cy+(V[:,1]-cy)*k
+        cx=np.sign(V[:,0])*np.interp(z,[0.05,0.3,0.5,0.9],[0.07,0.075,0.078,0.09]); cy=np.interp(z,[0.05,0.3,0.5,0.9],[0.02,0.02,0.01,0.01]); k=1+LEG*np.clip((z-0.16)/0.12,0,1)-0.17*b01(z,0.125,0.065)+0.05*b01(z,0.36,0.07); med=np.abs(V[:,0])<np.abs(cx); V[:,0]=cx+(V[:,0]-cx)*np.where(med,np.minimum(k,1.0)-0.10*b01(z,0.36,0.10),k); V[:,1]=cy+(V[:,1]-cy)*k
     return V
 J=bmesh.new(); KV=[];KG=[]; shorts=[]
 for o in list(bpy.data.objects):
@@ -85,7 +85,7 @@ for sg in (1,-1):
     n=np.array([sg*math.cos(a),-math.sin(a),0.0]); n-=d*(n@d); n/=np.linalg.norm(n)     # back-of-hand normal
     t=np.cross(d,n)*sg; t=t/np.linalg.norm(t); 
     if t[1]>0: t=-t                                               # thumb side points forward
-    HS=1.07
+    HS=1.18
     def P(L,T,N): return w+(d*L+t*T+n*N)*HS
     add([(w-d*0.055,0.0255),(P(0.005,0.0,0.0),0.0235),(P(0.012,0.012,0),0.0190),(P(0.012,-0.012,0),0.0190)],'fore')
     add([(P(0.010,0.014,0.0),0.0175),(P(0.010,-0.014,0.0),0.0175),(P(0.088,0.030,0.002),0.0145),(P(0.082,-0.030,0.000),0.0135),(P(0.050,0.030,0),0.0150),(P(0.050,-0.028,0),0.0150)],'hand')
@@ -99,16 +99,16 @@ for sg in (1,-1):
     add([(b,0.0170),(m,0.0135)],'thumb'); add([(m,0.0130),(m2,0.0122)],'thumb'); add([(m2,0.0122),(tp,0.0105)],'thumb')
 # ---------- feet: heel, arch, ball, big toe + stepped toes
 for sg in (1,-1):
-    q=lambda x,y,z:(sg*x,y,z)
-    add([(q(0.071,0.012,0.115),0.0335),(q(0.072,0.018,0.075),0.0345),(q(0.074,0.032,0.034),0.0330)],'foot')
-    add([(q(0.072,0.004,0.074),0.0340),(q(0.074,0.036,0.032),0.0310),(q(0.090,-0.045,0.040),0.0300),(q(0.092,-0.045,0.024),0.0230)],'foot')
+    _a=math.radians(13); q=lambda x,y,z:(sg*(0.072+(x-0.072)*math.cos(_a)+(y-0.02)*math.sin(_a)),0.02-(x-0.072)*math.sin(_a)+(y-0.02)*math.cos(_a),z)
+    add([(q(0.071,0.014,0.115),0.0265),(q(0.072,0.018,0.075),0.0290),(q(0.074,0.032,0.034),0.0330)],'foot')
+    add([(q(0.072,0.006,0.070),0.0285),(q(0.074,0.036,0.032),0.0310),(q(0.090,-0.045,0.040),0.0300),(q(0.092,-0.045,0.024),0.0230)],'foot')
     add([(q(0.090,-0.040,0.040),0.0290),(q(0.098,-0.045,0.022),0.0210),(q(0.099,-0.100,0.023),0.0225),(q(0.142,-0.085,0.017),0.0165),(q(0.118,-0.020,0.018),0.0170)],'foot')
     add([(q(0.101,-0.105,0.022),0.0200),(q(0.110,-0.140,0.018),0.0175),(q(0.114,-0.156,0.0165),0.0155)],'toeB')
     for ti,(x0,y0,x1,y1,r) in enumerate(((0.121,-0.104,0.1375,-0.152,0.0122),(0.133,-0.098,0.1520,-0.141,0.0116),(0.143,-0.090,0.1640,-0.126,0.0110),(0.150,-0.080,0.1730,-0.107,0.0102))): add([(q(x0,y0,0.017),r*1.15),(q(x1,y1,0.0125),r)],('toes','toeC')[ti%2])
 # ---------- inner volumes: no pits, sloped traps, solid knees
 add([((0,0.058,1.605),(0.056,0.050,0.045)),((0,0.056,1.52),(0.047,0.036,0.05)),((0,0.050,1.45),(0.055,0.04,0.05))],'neck')
 for sg in (1,-1):
-    add([((sg*0.030,0.040,1.505),0.030),((sg*0.050,0.040,1.468),0.034),((sg*0.118,0.030,1.428),0.026)],'trap')
+    add([((sg*0.026,0.034,1.525),0.030),((sg*0.050,0.032,1.486),0.036),((sg*0.110,0.026,1.449),0.034)],'trap'); add([((sg*0.050,0.032,1.482),0.036),((sg*0.112,0.024,1.448),0.034),((sg*0.182,0.016,1.413),0.034)],'trap')
     add([((sg*0.088,-0.010,0.520),(0.046,0.040,0.04)),((sg*0.087,-0.012,0.470),(0.048,0.044,0.04)),((sg*0.085,-0.006,0.420),(0.044,0.040,0.04))],'knee')
 add([((0,-0.010,1.20),(0.120,0.070,0.08)),((0,-0.012,1.06),(0.118,0.070,0.10)),((0,0.0,0.97),(0.130,0.080,0.06))],'abs') if 0 else None
 _b=hull([((0,-0.004,1.20),(0.120,0.072,0.08)),((0,-0.008,1.06),(0.122,0.072,0.10)),((0,0.004,0.97),(0.135,0.085,0.06))]); _m=bpy.data.meshes.new('c'); _b.to_mesh(_m); J.from_mesh(_m)
@@ -179,7 +179,8 @@ bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=48,v_segments=32,radius=
 bmesh.ops.delete(bm,geom=[v for v in bm.verts if (v.co.z<1.694 and v.co.y<-0.040) or v.co.z<1.618 or (v.co.z<1.668 and v.co.y<0.040)],context='VERTS'); me=bpy.data.meshes.new('cap'); bm.to_mesh(me); me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); o=bpy.data.objects.new('Cap',me); sc.collection.objects.link(o); plain(o,400)
 LK=eval(open('locks.py').read())
 for i,(a,b,c,w,t) in enumerate(LK): lock(a,b,c,w,t,i+1)
-for o in eyes: o.data=o.data.copy(); plain(o,350)
+for o in eyes:
+    me=o.data.copy(); me.transform(o.matrix_world); o.matrix_world=mathutils.Matrix.Identity(4); E=co(me); c=(E.min(0)+E.max(0))/2; c[2]+=0.002; E=c+(E-c)*np.array([1.2,1.0,1.24])+np.array([0,-0.0015,0]); me.vertices.foreach_set('co',E.ravel()); o.data=me; plain(o,350)
 # ---------- pass rendering
 def emit(name,src):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); e=nt.nodes.new('ShaderNodeEmission'); o=nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(e.outputs[0],o.inputs[0])

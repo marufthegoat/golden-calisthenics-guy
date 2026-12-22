@@ -1,7 +1,7 @@
 # Two-tone cel shading + few bold lines. python3 cel5_draw.py prefix view out.png
 import sys,os,cv2,numpy as np,cairocffi as cairo
 pre,v,out=sys.argv[1:4]; z=np.load(f'{pre}_{v}.npz'); id0=np.round(z['idv']).astype(int); A=z['a']>0.5; N=z['nsv'].astype(np.float32); P=z['pos'].astype(np.float32); C=z['cast'].astype(np.float32); Ld,D,rt,Hm=z['L'],z['D'],z['rt'],float(z['H'])
-A=A&~((v=='side')&(P[...,0]<0.045)&(P[...,2]<0.66)); H,W=A.shape; px=H/Hm; id0[~A]=-1
+A=A&~((v=='side')&(P[...,0]<0.045)&(P[...,2]<0.66)); H,W=A.shape; px=H/Hm; r0=int(H/2+(.895-.66)*px); r1=int(H/2+(.895-.2)*px); A[r0:r1]=cv2.morphologyEx(A[r0-60:r1+60].astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(61,61)))[60:-60]>0; id0[~A]=-1
 G=['none','neck','head','trap','scap','lat','pec','delt','bi','tri','fore','abs','obl','quad','ham','knee','calf','shin','hand','f1','f2','f3','f4','thumb','foot','toeB','toes','ear','toeC']; I={g:i for i,g in enumerate(G)}
 hexc=lambda h:np.array([int(h[i:i+2],16) for i in(5,3,1)],np.float32)
 PAL=dict(skin='#dcb193',skinS='#b08068',skinH='#f1d6bf',hair='#17171c',hairH='#59606f',hairL='#3d4250',short='#1d1e24',shortS='#121318',shortL='#3a3c46',eye='#ffffff',ink='#17100e',bg='#f1eee9')
@@ -24,20 +24,32 @@ win[~skin]=-1; bg_=win%100; bg_[win<0]=-1
 # --- shading: smooth form shadow + cast shadow, hard edge
 nl=(N@Ld.astype(np.float32)); nl[~A]=0
 def fill(a,m,s): w=g(m,s); return np.where(m,g(a*m,s)/np.maximum(w,1e-4),0)
-form=fill(nl,skin,9); cast=fill(np.clip(C,0,1.2),skin,9)
-TH=float(os.environ.get('TH','0.30')); sm=skin&((form<TH)|((cast<0.16)&(form<0.80)))
 def clean(m,s,amin):
     m=(g(m,s)>0.5)
     for inv in(0,1):
         q=(m if not inv else ~m).astype(np.uint8); n,l,st,_=cv2.connectedComponentsWithStats(q); small=np.isin(l,[i for i in range(1,n) if st[i,4]<amin]); m=np.where(small,bool(inv),m)
     return m
-sm=clean(sm,15,12000)&skin
-Hv=(Ld+D); Hv/=np.linalg.norm(Hv); spec=fill(N@Hv.astype(np.float32),skin,6); hi=skin&(spec>float(os.environ.get('HI','0.985')))&~sm&np.isin(bg_,[I['delt']]); hi=clean(hi,6,900)&skin&~sm
+U=P@rt.astype(np.float32); LEGG=(P[...,2]<0.66)&~np.isin(bg_,[I[x] for x in('hand','f1','f2','f3','f4','thumb')])
+def ext(a,m,s): w=g(m,s); return g(a*m,s)/np.maximum(w,1e-5)
+def csmooth(m,s,amin):
+    o=np.zeros((H,W),np.uint8); cs,h=cv2.findContours(cv2.copyMakeBorder(m.astype(np.uint8),2,2,2,2,cv2.BORDER_CONSTANT),cv2.RETR_CCOMP,cv2.CHAIN_APPROX_NONE)
+    for c_,hh in zip(cs,h[0] if h is not None else []):
+        if cv2.contourArea(c_)<amin: continue
+        q=c_[:,0].astype(float)-2; n=len(q); k=int(min(s*3,n/2-1)); x=np.arange(-k,k+1); w=np.exp(-x*x/2/s/s); w/=w.sum(); pad=np.r_[q[-k:],q,q[:k]]; q=np.stack([np.convolve(pad[:,i],w,'valid') for i in(0,1)],1); cv2.fillPoly(o,[(q*16).astype(np.int32)],int(hh[3]<0),cv2.LINE_8,4)
+    return o>0
+TH=float(os.environ.get('TH','0.30')); sm=np.zeros((H,W),bool); PX=P[...,0]
+parts=[(skin&LEGG&(PX>0),26,34),(skin&LEGG&(PX<=0),26,34),(skin&~LEGG&(P[...,2]<1.465),24,46),(skin&(P[...,2]>=1.465),9,16)]
+for m,s1,s2 in parts:
+    if m.sum()<500: continue
+    near=cv2.dilate(m.astype(np.uint8),np.ones((141,141),np.uint8))>0; f=ext(nl,m,s1); k=ext(np.clip(C,0,1.2),m,s1*.8); zok=(P[...,2]>1.38) if s1<30 else False; q=near&((f<TH)|((k<0.17)&(f<0.80)&zok&(s1<25))); sm|=csmooth(q,s2,(26000 if s1>22 else 12000) if s1>10 else 2500)&m
+sm|=csmooth(skin&(P[...,2]>1.606)&(P[...,1]<-0.03),12,300)&skin
+nb_=(P[...,2]>1.40)&(P[...,2]<1.500)&skin; q_=csmooth(sm&(P[...,2]>1.36),30,800); sm=np.where(nb_,q_,sm)&skin
+Hv=(Ld+D); Hv/=np.linalg.norm(Hv); spec=fill(N@Hv.astype(np.float32),skin,6); hi=skin&(spec>float(os.environ.get('HI','0.985' if v!='back' else '0.9935')))&~sm&np.isin(bg_,[I['delt']]); hi=clean(hi,6,900)&skin&~sm
 img=np.tile(hexc(PAL['bg']),(H,W,1)); cov=np.zeros((H,W),np.float32)
 def put(m,c,s=0.9):
     global img
     a=g(m,s)[...,None]; img=img*(1-a)+hexc(c)*a
-A2=np.where(cv2.dilate((hair|np.isin(bg_,list(fine))).astype(np.uint8),np.ones((25,25)))>0,g(A,1.5),g(A,5)); O=(A2>0.5)|A; ol=cv2.dilate(O.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(19,19)))
+A2=np.where(cv2.dilate((hair|(np.isin(bg_,list(fine))&((P[...,2]<.2)|(P[...,2]>.7)))).astype(np.uint8),np.ones((25,25)))>0,g(A,1.5),g(A,5)); O=(A2>0.5)|A; ol=cv2.dilate(O.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(19,19)))
 put(ol,PAL['ink'],0.9); put(skin,PAL['skin']); put(hi,PAL['skinH']); put(sm,PAL['skinS'])
 ns=fill(nl,shorts,8); put(shorts,PAL['short']); ss=clean(shorts&(fill(nl,shorts,30)<0.22),14,9000)&shorts; ss&=(np.abs(P@rt.astype(np.float32))>0.075); put(ss,PAL['shortS'])
 put(hair,PAL['hair']); 
@@ -56,6 +68,11 @@ for e in HF[1]:
 # one clean highlight: a crescent on the light side
 hx={'front':-.052,'34':-.040,'side':-.070,'back':-.050}[v]
 blade([(hx-.050,1.700),(hx-.010,1.735),(hx+.056,1.722)],24,PAL['hairH'])
+if v=='side':   # ear: clean skin shape with a shadowed bowl
+    def sp(p): p=np.array(p); return (np.stack([W/2+p[:,0]*px,H/2-(p[:,1]-.895)*px],1)*16).astype(np.int32)
+    EO=np.array([(-.013,1.600),(-.007,1.620),(.006,1.633),(.022,1.632),(.032,1.618),(.031,1.600),(.021,1.582),(.012,1.566),(.001,1.558),(-.009,1.562),(-.012,1.576)]); EI=np.array([(-.003,1.604),(.004,1.618),(.016,1.621),(.022,1.612),(.018,1.599),(.009,1.590),(.004,1.578),(-.003,1.580),(-.001,1.592)])
+    for q,cl in((EO,'skin'),(EI,'skinS')):
+        m=np.zeros((H,W),np.uint8); cv2.fillPoly(m,[sp(np.array([[np.interp(t,range(len(q)+1),np.r_[q[:,i],q[0,i]]) for i in(0,1)] for t in np.linspace(0,len(q),90)]))],1,cv2.LINE_8,4); put(csmooth(m>0,10,50)&skin,PAL[cl])
 put(eye,PAL['eye'],0.7)
 # --- line work
 S=cairo.ImageSurface(cairo.FORMAT_A8,W,H); c=cairo.Context(S); c.set_line_cap(1); c.set_line_join(1)
@@ -99,14 +116,17 @@ occ=A&(step>float(os.environ.get('OC','0.018' if v=='side' else '0.012')))&(step
 if v=='side': occ&=~((((P[...,2]>1.40)&(P[...,2]<1.53))|(P[...,2]<0.66))&skin)
 if v=='34': occ&=~(skin&(P[...,2]<0.66)&((P@rt.astype(np.float32))>0.06))
 n,l,st,_=cv2.connectedComponentsWithStats(cv2.dilate(occ.astype(np.uint8),np.ones((3,3),np.uint8))); occ&=np.isin(l,[i for i in range(1,n) if st[i,4]>900])
-occ=g(cv2.dilate(occ.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7))),2.2)>0.42
+from skimage.morphology import skeletonize
+sk=skeletonize(g(cv2.dilate(occ.astype(np.uint8),np.ones((15,15),np.uint8)),3)>0.5); nb=cv2.filter2D(sk.astype(np.uint8),-1,np.ones((3,3),np.float32),borderType=cv2.BORDER_CONSTANT)-sk
+bp=sk&(nb>2); br=sk&~(cv2.dilate(bp.astype(np.uint8),np.ones((3,3),np.uint8))>0); n,l,st,_=cv2.connectedComponentsWithStats(br.astype(np.uint8),connectivity=8); ends=np.unique(l[br&(nb<=1)]); kill=[i for i in range(1,n) if st[i,4]<60 and i in set(ends.tolist())]; sk&=~np.isin(l,kill) | (l==0)
+occ=g(cv2.dilate(sk.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9))),2.5)>0.45
 # muscle borders (major groups only)
 if v in('front','34'): border(L_('abs'),L_('obl'),BW*.75,140,trim=(.12,.16),s=60,t0=.45,t1=.45)
 if v!='back': border(L_('delt'),L_('pec'),BW,100,s=34,zr=((1.27,1.425) if v!='side' else (1.30,1.40)),xr=((-.05,1) if v=='34' else None),t0=.25,t1=.3)
 if v=='back': border(L_('delt'),L_('trap')+L_('lat'),BW,100,s=36,t0=.3,t1=.3)
 border([I['f1'],I['f1']+100],[I['f2'],I['f2']+100],BW*.62,18,s=4); border([I['f2'],I['f2']+100],[I['f3'],I['f3']+100],BW*.62,18,s=4); border([I['f3'],I['f3']+100],[I['f4'],I['f4']+100],BW*.62,18,s=4)
 border(L_('toeB'),L_('toes')+L_('toeC'),BW*.6,14,s=4); border(L_('toes'),L_('toeC'),BW*.55,10,s=3)
-border(L_('ear'),L_('head')+L_('neck')+[I['trap']],BW*.75,40,s=7,t0=.2,t1=.3)
+if v!='side': border(L_('ear'),L_('head')+L_('neck')+[I['trap']],BW*.75,40,s=7,t0=.2,t1=.3)
 # hand-placed feature lines: 3D points projected, only drawn where that surface is what you see
 def feat(pts,w,tol=0.05,s=14,**k):
     pts=np.array(pts,float); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]; u=np.linspace(0,d[-1],max(8,int(d[-1]*px/2))); Q=np.stack([np.interp(u,d,pts[:,i]) for i in range(3)],1)
@@ -127,7 +147,7 @@ exec(open('features.py').read())
 S.flush(); a=np.frombuffer(bytes(S.get_data()),np.uint8).reshape(H,S.get_stride())[:,:W].astype(np.float32)/255
 a*=skin|eye; a=np.maximum(a,g(occ&~hair,0.8))
 # outer outline: even, slightly heavier
-A2=np.where(cv2.dilate((hair|np.isin(bg_,list(fine))).astype(np.uint8),np.ones((25,25)))>0,g(A,1.5),g(A,5)); O=A2>0.5; ol=cv2.dilate(O.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(19,19)))
+A2=np.where(cv2.dilate((hair|(np.isin(bg_,list(fine))&((P[...,2]<.2)|(P[...,2]>.7)))).astype(np.uint8),np.ones((25,25)))>0,g(A,1.5),g(A,5)); O=A2>0.5; ol=cv2.dilate(O.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(19,19)))
 def edge(m,r): m=m.astype(np.uint8); k=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(r,r)); return (cv2.dilate(m,k)>0)&~(m>0)
 a=np.maximum(a,g(edge(hair,9)&A,0.8)); a=np.maximum(a,g(edge(shorts,9)&A&~hair,0.8)); a=np.maximum(a,g(edge(eye,7)&skin,0.8)*.9)
 o=g(ol,0.9)*(1-g(A,0.7)); a=np.maximum(a,0)
