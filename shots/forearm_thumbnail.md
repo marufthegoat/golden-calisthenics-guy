@@ -40,7 +40,12 @@ Other versions as built:
   `python3 skinswap.py ../renders/base/d_sw.png d_sw_skin.png ../renders/base/dg_final.png ../renders/base/d_cut.png`
   `ALPHASRC=../renders/base/d_sw.png BG=charcoal_darker SHX=0 SHY=15 SHA=1 SHC=0.03,0.03,0.035 GRAD=0.80,0.80,0.82 OLW=0.17 FONT=Anton SLANT=0.10 FITW=432 FLINES=0 FX=695 FY=330 MARGIN=60 XOFF=6 python3 compose3.py d_sw_skin.png Thumbnail_v33.png 470 3200 0 3200 0.40 -120 -15 192 74 240 -78 240`
   (`ALPHASRC` is needed because the brightest skin highlights are close to the render's background colour.)
-- **v41 (current): v40 on the original blue background** (layout.py `"bg":"blue","shc":"0.02,0.06,0.16","grad":"0.78,0.85,0.95"`). Blue is the complement of gold.
+- **v42 (current): new closer camera + realistic relight.** Run from `pipeline/`:
+  1. `bash build42.sh` renders the toon/ID passes and saves the posed scenes `eg.blend` (skin) and `er.blend` (dissected forearm). Camera: az 103, el 8, lens 20, rad 0.283, off (0.15,-0.31,-0.215). `scout.sh "{'A':dict(...)}"` previews many cameras in one go.
+  2. `CL=0.0034 python3 real.py eg.blend R_eg.png 1920 1080 48` and `SWEAT=0 python3 real.py er.blend R_er.png 1920 1080 48` (about 5 min each on 2 cores): Cycles, physically based skin/muscle, fused skin, veins from `veins.json` (paths in a 960x540 frame), 3D sweat beads. The saved `R_er.png` predates the last small lighting changes.
+  3. Make a blank source and the background + text with `layout.py` (`"bg":"blue"`, v41 text settings) as `/tmp/bgtext.png`, then `python3 compose_real.py base42.png` (run next to the R_*, er_* files in `renders/base/`).
+  4. `LFS=62 python3 tagarrow.py base42.png Thumbnail_v42.png 244 651 "20 MUSCLES" 391 634 570 700 742 626`
+- v41: v40 on the original blue background** (layout.py `"bg":"blue","shc":"0.02,0.06,0.16","grad":"0.78,0.85,0.95"`). Blue is the complement of gold.
 - v40: the gold strain version (anger mark + shaking hands, as in v22) in the v39 layout.** Gold `d_sw.png` → `props_steel.py` → the two `notchfix.py` passes → `strain.py dg in out 2005 880 58` → `redpop.py` 1.18 → `layout.py` / `tagarrow.py` with v39's settings. The cut-out shape must include the shake marks, which sit outside the body (alpha source `d_sw_gnb_s.png`).
 - v39: full layout redesign. "won't / grow." stacked big on the left, character about 20% bigger on the right (scale 0.47), the bubble replaced by a red "20 MUSCLES" tag plus a bold white arrow to the cut-open forearm, and the red muscles made about 18% brighter. Built from v37's `d_sw_skin_n2.png`:
   ```

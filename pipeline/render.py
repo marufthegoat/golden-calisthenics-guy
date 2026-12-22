@@ -8,7 +8,7 @@ def rotL(v):
     x,y,z=v; c,s_=math.cos(_AZL),math.sin(_AZL); return (x*c-y*s_, x*s_+y*c, z)
 t=time.time()
 bpy.ops.wm.read_factory_settings(use_empty=True)
-import os; bpy.ops.import_scene.gltf(filepath=os.environ.get('ECORCHE_GLB', os.path.join(os.getcwd().split('/pipeline')[0], 'model', 'ecorche.glb')))
+bpy.ops.import_scene.gltf(filepath='/home/claude/yt/ecorche_src/ecorche/model/ecorche.glb')
 print('import',time.time()-t)
 sc=bpy.context.scene
 def hexc(h,a=1): return tuple(int(h[i:i+2],16)/255 for i in (1,3,5))+(a,)
@@ -1413,6 +1413,17 @@ if globals().get('PROBE'):
             h=sc.ray_cast(dg,mathutils.Vector((x,3,z)),mathutils.Vector((0,-1,0)))
             print('PROBE',x,z,h[0],round(h[1].y,4),h[4].name if h[4] else None)
     raise SystemExit
+import os
+if globals().get('CAMS'):
+    _hb=bpy.data.objects['HeadMerged']; _c0=sum([_hb.matrix_world@mathutils.Vector(c_) for c_ in _hb.bound_box],mathutils.Vector())/8
+    sc.cycles.samples=6
+    for _n,CA in CAMS.items():
+        ctr=_c0+mathutils.Vector(CA.get('off',(0,0,0))); cam.lens=CA['lens']; fov=2*math.atan(12/cam.lens); dist=CA['rad']/math.sin(fov/2)
+        az=math.radians(CA['az']); el=math.radians(CA['el']); dvec=mathutils.Vector((math.sin(az)*math.cos(el),-math.cos(az)*math.cos(el),math.sin(el)))
+        co.location=ctr+dvec*dist; q=(-dvec).to_track_quat('-Z','Y'); co.rotation_euler=(q.to_matrix()@mathutils.Matrix.Rotation(math.radians(CA.get('roll',0)),3,'Z')).to_euler()
+        sc.render.filepath=os.path.abspath('/tmp/cam_%s.png'%_n); bpy.ops.render.render(write_still=True)
+    raise SystemExit
+if globals().get('SAVEB'): import os; bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(SAVEB))
 t=time.time(); bpy.ops.render.render(write_still=True); print('render',time.time()-t)
 
 # ID pass
