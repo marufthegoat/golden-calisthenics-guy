@@ -40,7 +40,7 @@ Other versions as built:
   `python3 skinswap.py ../renders/base/d_sw.png d_sw_skin.png ../renders/base/dg_final.png ../renders/base/d_cut.png`
   `ALPHASRC=../renders/base/d_sw.png BG=charcoal_darker SHX=0 SHY=15 SHA=1 SHC=0.03,0.03,0.035 GRAD=0.80,0.80,0.82 OLW=0.17 FONT=Anton SLANT=0.10 FITW=432 FLINES=0 FX=695 FY=330 MARGIN=60 XOFF=6 python3 compose3.py d_sw_skin.png Thumbnail_v33.png 470 3200 0 3200 0.40 -120 -15 192 74 240 -78 240`
   (`ALPHASRC` is needed because the brightest skin highlights are close to the render's background colour.)
-- v39 (reverted by the user; v37 is current): full layout redesign. "won't / grow." stacked big on the left, character about 20% bigger on the right (scale 0.47), the bubble replaced by a red "20 MUSCLES" tag plus a bold white arrow to the cut-open forearm, and the red muscles made about 18% brighter. Built from v37's `d_sw_skin_n2.png`:
+- **v39 (current): full layout redesign.** "won't / grow." stacked big on the left, character about 20% bigger on the right (scale 0.47), the bubble replaced by a red "20 MUSCLES" tag plus a bold white arrow to the cut-open forearm, and the red muscles made about 18% brighter. Built from v37's `d_sw_skin_n2.png`:
   ```
   python3 redpop.py d_sw_skin_n2.png d_sw_skin_rp.png ../renders/base/win_mask.png 1.18 1.0
   python3 layout.py '{"src":"d_sw_skin_rp.png","s":0.47,"head":[892,170],"fitw":412,"ty":218,"margin":67,"fx":920,"fy":365,"env":{"STACK":1,"LINEH":0.93}}' base39.png
@@ -53,7 +53,7 @@ Other versions as built:
   python3 redrawline.py d_sw_skin_n2.png d_sw_skin_r.png 2102 1253 2203 1428 2152 1252 2106 1266 2106 1392 2152 1430 7.5 2100,1410,2132,1428
   ```
   plus a short 7 px connector from the little loop (2090,1298) to the curve (2121,1302). Then compose3 (`ALPHASRC=d_sw_nb.png`) + zoom2 as v37, using `d_sw_skin_r.png`. `redrawline.py` erases the ink in a box (minus exclusion boxes), inpaints the skin, and draws a cubic curve (P0..P3, width) in its place.
-- **v37 (current): v36 with the boxy notch on the left of the shoulder smoothed** into one curve from neck to delt (and the squiggle beside it removed). After v36's `strayfix.py`:
+- **v37: v36 with the boxy notch on the left of the shoulder smoothed** into one curve from neck to delt (and the squiggle beside it removed). After v36's `strayfix.py`:
   ```
   python3 notchfix.py d_sw_skin_fix.png ../renders/base/d_sw.png d_sw_skin_n.png d_sw_n.png 1810 1260 1990 1400 32
   python3 notchfix.py d_sw_skin_n.png d_sw_n.png d_sw_skin_nb.png d_sw_nb.png 1820 1290 1915 1375 42

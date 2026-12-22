@@ -2,7 +2,7 @@
 
 The main character for a faceless cartoon fitness YouTube channel (in the style of Yellow Dude and Captain Workout), plus everything used to make him: the 3D model, the Blender render pipeline, poses, the post-processing scripts that turn renders into cartoon art, the thumbnails, the channel research, and the notes on what worked and what didn't.
 
-![Thumbnail v37](renders/thumbnails/Thumbnail_v37.png)
+![Thumbnail v39](renders/thumbnails/Thumbnail_v39.png)
 
 ## What he is
 
