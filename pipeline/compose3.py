@@ -92,6 +92,9 @@ M=os.environ.get('MARGIN')
 if M:
     M=float(M); lwv=S*float(os.environ.get('OLW','0.14'))/2; XO=int(os.environ.get('XOFF','0')); tx1=int(M+lwv-e1[0])-XO; tx2=int(W-M-lwv-e2[2]-e2[0])-XO
 if tx2<0: tx2=int(W+tx2-e2[2]-e2[0])
+if os.environ.get('STACK'):
+    M_=float(os.environ.get('MARGIN','60')); lwv=S*float(os.environ.get('OLW','0.14'))/2
+    tx1=int(M_+lwv-e1[0]); tx2=int(M_+lwv-e2[0])+int(os.environ.get('STACKX2','0')); ty2=int(ty1+S*float(os.environ.get('LINEH','1.0')))
 if not os.environ.get('TEXTFRONT'): word("won't",tx1,ty1)
 if not os.environ.get('FRONT2') and not os.environ.get('TEXTFRONT'): word("grow.",tx2,ty2,tuple(float(v) for v in os.environ.get("GROWCOL","1,1,1").split(",")),float(os.environ.get("OLW2",os.environ.get("OLW","0.14"))))
 s.flush()
