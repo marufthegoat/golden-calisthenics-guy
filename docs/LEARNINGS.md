@@ -109,3 +109,12 @@ Video: **"Your forearms will never grow"**, deliberately a little clickbaity. Th
 - Script and voiceover for "Your forearms will never grow".
 - An earlier candidate: a grip-strength video ("what your grip says about how strong you really are") with a handshake-test thumbnail.
 - Based on the research: test-yourself and "you're doing it wrong" formats, split before/after thumbnails, and the same gold character in every thumbnail.
+
+## v6: inking and line-craft pass (2D only, model unchanged)
+Uses the v5 passes (`/tmp/v5_*.npz`): `bash sheet6.sh && python3 layout6.py && python3 compare6.py`.
+- Three fixed weights: outline 19 px, planes and joints 60%, details 35% (`T1` env var scales all three).
+- Lines are straights joined by softened corners (simplify, then a light smooth), never Bezier arcs. An end either touches another line at full weight or lifts to 42% with a round tip.
+- Ribs, ab ticks and calf ticks are gone; `shadows6.py` holds hand-cut shadow polygons for those forms.
+- Hair: tips narrower than about 25 degrees get cut flat by the outline's corner join. Pull the tip in and raise the miter limit.
+- Close narrow gaps in the silhouette first, but not at the jaw/neck corner, or the outline balloons.
+- A wide shallow jaw curve reads as a smile; use a flat chin with steep sides.
