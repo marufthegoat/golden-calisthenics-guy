@@ -40,7 +40,14 @@ Other versions as built:
   `python3 skinswap.py ../renders/base/d_sw.png d_sw_skin.png ../renders/base/dg_final.png ../renders/base/d_cut.png`
   `ALPHASRC=../renders/base/d_sw.png BG=charcoal_darker SHX=0 SHY=15 SHA=1 SHC=0.03,0.03,0.035 GRAD=0.80,0.80,0.82 OLW=0.17 FONT=Anton SLANT=0.10 FITW=432 FLINES=0 FX=695 FY=330 MARGIN=60 XOFF=6 python3 compose3.py d_sw_skin.png Thumbnail_v33.png 470 3200 0 3200 0.40 -120 -15 192 74 240 -78 240`
   (`ALPHASRC` is needed because the brightest skin highlights are close to the render's background colour.)
-- **v35 (current): v34 in the teal colour scheme.** Same commands as v34, with compose3 using `BG=teal SHC=0.0,0.10,0.13 GRAD=0.72,0.90,0.95` and zoom2 using `ZBG=70,52,14`. Other palettes available: `navyteal`, `purple`, `emerald` (compared in `renders/delivered/Color_schemes.png`).
+- **v36 (current): v35 with fixed body lines.** After `props_steel.py`, run:
+  ```
+  python3 closelines.py d_sw_skin_p.png ../renders/base/d_sw.png ../renders/base/dg d_sw_skin_pc.png 70      # extend loose line ends to the next line/edge
+  python3 rimfix.py d_sw_skin_pc.png ../renders/base/d_sw.png ../renders/base/dg d_sw_skin_pcr.png 12 48 0.8  # even outer outline + blend the white rim band
+  YMAX=1650 python3 strayfix.py d_sw_skin_pcr.png ../renders/base/d_sw.png ../renders/base/dg d_sw_skin_fix.png 2500  # drop floating dashes (upper body only)
+  ```
+  then compose3 + zoom2 exactly as v35, using `d_sw_skin_fix.png`.
+- v35: v34 in the teal colour scheme.** Same commands as v34, with compose3 using `BG=teal SHC=0.0,0.10,0.13 GRAD=0.72,0.90,0.95` and zoom2 using `ZBG=70,52,14`. Other palettes available: `navyteal`, `purple`, `emerald` (compared in `renders/delivered/Color_schemes.png`).
 - v34: skin tone + steel-grey props + "20 MUSCLES" zoom bubble**, character nudged right (px -95) so the bubble clears his hands:
   ```
   python3 skinswap.py ../renders/base/d_sw.png d_sw_skin.png ../renders/base/dg_final.png ../renders/base/d_cut.png
