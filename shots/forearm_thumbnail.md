@@ -40,6 +40,14 @@ Other versions as built:
   `python3 skinswap.py ../renders/base/d_sw.png d_sw_skin.png ../renders/base/dg_final.png ../renders/base/d_cut.png`
   `ALPHASRC=../renders/base/d_sw.png BG=charcoal_darker SHX=0 SHY=15 SHA=1 SHC=0.03,0.03,0.035 GRAD=0.80,0.80,0.82 OLW=0.17 FONT=Anton SLANT=0.10 FITW=432 FLINES=0 FX=695 FY=330 MARGIN=60 XOFF=6 python3 compose3.py d_sw_skin.png Thumbnail_v33.png 470 3200 0 3200 0.40 -120 -15 192 74 240 -78 240`
   (`ALPHASRC` is needed because the brightest skin highlights are close to the render's background colour.)
+- **v34 (current): skin tone + steel-grey props + "20 MUSCLES" zoom bubble**, character nudged right (px -95) so the bubble clears his hands:
+  ```
+  python3 skinswap.py ../renders/base/d_sw.png d_sw_skin.png ../renders/base/dg_final.png ../renders/base/d_cut.png
+  python3 props_steel.py d_sw_skin.png ../renders/base/dg d_sw_skin_p.png
+  ALPHASRC=../renders/base/d_sw.png BG=charcoal_darker SHX=0 SHY=15 SHA=1 SHC=0.03,0.03,0.035 GRAD=0.80,0.80,0.82 OLW=0.17 FONT=Anton SLANT=0.10 FITW=432 FLINES=0 FX=720 FY=330 MARGIN=60 XOFF=6 python3 compose3.py d_sw_skin_p.png base34.png 470 3200 0 3200 0.40 -95 -15 192 74 240 -78 240
+  MASK=../renders/base/win_mask_tight.png LFS=56 WEDGE=0.20 ZBG=66,64,62 python3 zoom2.py base34.png d_sw_skin_p.png ../renders/base/d_sw.png Thumbnail_v34.png 224 492 146 1595 1680 205 535 470 "20 MUSCLES"
+  ```
+  `zoom2.py thumb render alpha_src out  cx cy R  sx sy sr  tx ty  LABEL`: bubble centre/radius on the thumbnail, source centre/radius in the 3200px render, pointer target. `MASK` isolates the anatomy (cutaway window) on a dark background.
   New options: `FONT` (any installed font), `SLANT` (italic shear), `FITW` (scale text so "won't" is this many px wide), `MARGIN` (auto-place both words this far from the edges), `XOFF` (nudge both words; slant shifts them), `SHX/SHY/SHA/SHC` (shadow offset, opacity, colour), `GRAD` (bottom colour of the text gradient).
 - v28 (red, thick-outlined "grow." in front): `FRONT2=1 OLW=0.14 OLW2=0.26 GROWCOL=0.93,0.12,0.12 FLINES=0 FX=695 FY=330 python3 compose3.py ../renders/base/d_sw.png Thumbnail_v28.png 470 3200 0 3200 0.40 -120 -15 192 69 248 -84 248`
 - After changing outline widths, re-measure the margins: the outer edge of the black outline should be the same distance from both sides.

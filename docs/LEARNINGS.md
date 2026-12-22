@@ -90,6 +90,7 @@ Video: **"Your forearms will never grow"**, deliberately a little clickbaity. Th
 - Light-blue background was replaced by dark blue (the `compose3_light.py` backup keeps the light version).
 - Realistic sweat: glossy streaks running down the face, neck and shoulders, and clear refracting drops (no outlines).
 - Always check the thumbnail at phone size (`*_phone.png`).
+- v34 upgrade (current best): a zoom bubble showing the isolated forearm anatomy with a red "20 MUSCLES" tag (previews the video's point: the forearm is about 20 muscles, so one exercise isn't enough), steel-grey plate/bench so the props don't vanish into the dark background, and the character nudged right so "won't" is no longer hidden by the hair. Zooming too far shows an unreadable red blob; show the whole forearm from tendons to elbow, cut out on a dark background, and keep the pointer thin so it doesn't clutter the hands.
 
 ## 5. Ideas noted but not made yet
 
