@@ -118,3 +118,12 @@ Uses the v5 passes (`/tmp/v5_*.npz`): `bash sheet6.sh && python3 layout6.py && p
 - Hair: tips narrower than about 25 degrees get cut flat by the outline's corner join. Pull the tip in and raise the miter limit.
 - Close narrow gaps in the silhouette first, but not at the jaw/neck corner, or the outline balloons.
 - A wide shallow jaw curve reads as a smile; use a flat chin with steep sides.
+
+## v7: sharp manga redraw
+Run: `python3 cel7_scene.py` (about 2.5 min, needs model_v5.blend, writes `/tmp/v7_*.npz`), then `bash sheet7.sh && python3 layout7.py && python3 compare7.py` (about 15 s).
+- The 3D body is unchanged. Hair and shorts are hidden in the render and drawn by hand as polygons (`face7.py`, `lines7.py`).
+- Proportions are a 2D stretch in `cel7_draw.py` (`KZ/FZ/SX`): longer legs, slightly smaller head, 6% narrower. A posed render needs the same stretch done in 3D before posing.
+- The cartoon look came from rounded hair, skirt-shaped shorts, over-smoothed shadow normals and no blacks, more than from line weight.
+- Tones: skin #dcb193, shadow #94665f, spot black #141117. Shadows are cut from less-smoothed normals, with small islands and holes absorbed; blacks are hand-placed in `shade7.py`.
+- Outline: thin stroke plus a small offset fill away from the light, so the shadow side is heavier and corners stay sharp.
+- Even spikes make hair look like a cog. Several spikes under the jaw read as a goatee; use one plain wedge.
