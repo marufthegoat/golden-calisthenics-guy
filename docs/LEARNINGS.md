@@ -127,3 +127,4 @@ Run: `python3 cel7_scene.py` (about 2.5 min, needs model_v5.blend, writes `/tmp/
 - Tones: skin #dcb193, shadow #94665f, spot black #141117. Shadows are cut from less-smoothed normals, with small islands and holes absorbed; blacks are hand-placed in `shade7.py`.
 - Outline: thin stroke plus a small offset fill away from the light, so the shadow side is heavier and corners stay sharp.
 - Even spikes make hair look like a cog. Several spikes under the jaw read as a goatee; use one plain wedge.
+- Face: a jaw as wide as the neck reads as a square block. Narrow the neck (`nw` in cel7_draw.py) and taper cheekbone to chin (`FACE`/`PROF` in face7.py).

@@ -56,6 +56,9 @@ exec(open('face7.py').read())
 def pmask(Q): m=np.zeros((H,W),np.uint8); cv2.fillPoly(m,[np.round(q*16).astype(np.int32) for q in Q],1,cv2.LINE_8,4); return m>0
 if PROF is not None:
     zone=(U<PROF[0])&(Z>PROF[1])&(Z<PROF[2]); pm=pmask([shape(PROF[3])]); A=np.where(zone,pm,A)
+if FACE is not None:                           # slimmer neck, then the hand-cut face (cheekbone, tapered jaw, narrow chin) in front of it
+    nw=np.interp(Z,[1.458,1.475,1.490,1.505,1.520,1.545,1.60],[.30,.127,.090,.066,.054,.048,.048]); hz=(Z>1.458)&(Z<1.62)
+    A=np.where(hz,(A&((np.abs(U)<nw)|isin('ear')))|(pmask([shape(FACE)]) if len(FACE) else A&(Z>1.565)),A)
 if v=='side':
     lo=(Z<.66)&(Z>.05); k=cv2.morphologyEx(A.astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(61,61)))>0; A=np.where(lo,k,A); k=cv2.morphologyEx(A.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((61,61),np.uint8))>0; A=np.where(Z<.22,k,A)
 A0=cv2.morphologyEx(np.pad(A,20).astype(np.uint8),cv2.MORPH_CLOSE,np.ones((9,9),np.uint8))[20:-20,20:-20]>0
