@@ -1,0 +1,1 @@
+ffmpeg -y -loglevel error -stream_loop 3 -framerate 12 -i fr/f%03d.png -vf "fps=24,format=yuv420p" -c:v libx264 -crf 14 -preset slow -movflags +faststart wrist_curl_v8_test.mp4;  ffprobe -v error -show_entries stream=width,height,nb_frames,duration -of csv=p=0 wrist_curl_v8_test.mp4

@@ -128,3 +128,13 @@ Run: `python3 cel7_scene.py` (about 2.5 min, needs model_v5.blend, writes `/tmp/
 - Outline: thin stroke plus a small offset fill away from the light, so the shadow side is heavier and corners stay sharp.
 - Even spikes make hair look like a cog. Several spikes under the jaw read as a goatee; use one plain wedge.
 - Face: a jaw as wide as the neck reads as a square block. Narrow the neck (`nw` in cel7_draw.py) and taper cheekbone to chin (`FACE`/`PROF` in face7.py).
+
+## v8: v7 look on a moving 3D body (wrist curl test)
+Run in `pipeline/v8`: `hand8.py` -> `build8.py` -> `bind8.py` -> `bash run8.sh $(seq 1 36)` -> `bash film8.sh`. About 12 s per 1080p drawing on 2 cores.
+Needs: `../model_v5.blend`; github.com/EL4CTEO/blender-skills (MIT) and the MPFB data folder (github.com/makehumancommunity/mpfb2, assets CC0) cloned under /tmp/dl. Paths are at the top of hand8.py and bind8.py.
+- blender-skills used: bind_mesh, rig_check, stress_poses, loop_check. loop_check caught a real speed jump at the loop seam.
+- Hand: MakeHuman base mesh, fingers solved so every segment sits one finger radius from the handle.
+- v7's black shapes, eyes and lines are looked up per pixel from each skin point's position on the original body, so they stick to the muscles. Storing them per vertex broke thin lines into dashes.
+- Hair is 3D spikes; highlights are fixed to the hair.
+- Old labels had arm points marked "head"; always limit face edits by height.
+- Do not let the dumbbells cast shadows on the bench, the shape goes blobby. EEVEE took 79 s for a test scene here (no GPU); Cycles at 1 sample is the fast option.
