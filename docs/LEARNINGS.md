@@ -145,3 +145,9 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Check the pose as plain grey clay before inking; faults that ink hides show at once.
 - Five skin tones: light, base, half (#bd8c78), shadow, deep (#75494a). Edges come from lighting plus a relief map (muscle belly positive, groove negative), and the relief is also pushed into the mesh.
 - Camera 46 degrees round shows both pecs and both hands. Bench shadow is the arm outline shifted, not a cast shadow.
+
+## v8 polish pass (still ink, ink9.py + cut9.py)
+- Diffuse light along the surface only, then cut each tone mask with long straights: crisp planes, no wobble.
+- Keep long overlap contours (arm over back, chin over neck); drop short ones, they read as floating streaks.
+- Muscle cutaway: one opening with the arm outline as its edge. Separate tapering strips looked like claws.
+- `bash run9.sh 1` renders the still; `CUT=1 python3 ink9.py cut 1` adds the cutaway. The animation still uses ink8.py.
