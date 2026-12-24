@@ -138,3 +138,10 @@ Needs: `../model_v5.blend`; github.com/EL4CTEO/blender-skills (MIT) and the MPFB
 - Hair is 3D spikes; highlights are fixed to the hair.
 - Old labels had arm points marked "head"; always limit face edits by height.
 - Do not let the dumbbells cast shadows on the bench, the shape goes blobby. EEVEE took 79 s for a test scene here (no GPU); Cycles at 1 sample is the fast option.
+
+### v8 update: real depth in the chest and arms
+Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene.py base_relax.blend /tmp/x` (writes v8/model_A.blend), then build8, bind8, run8, film8.
+- The flat chest was mostly a rig fault: arms were fused to the ribs, so posing them folded the pecs. Fuse the muscles with the arms held 36 degrees out, and never let upper-arm weight reach the sternum.
+- Check the pose as plain grey clay before inking; faults that ink hides show at once.
+- Five skin tones: light, base, half (#bd8c78), shadow, deep (#75494a). Edges come from lighting plus a relief map (muscle belly positive, groove negative), and the relief is also pushed into the mesh.
+- Camera 46 degrees round shows both pecs and both hands. Bench shadow is the arm outline shifted, not a cast shadow.

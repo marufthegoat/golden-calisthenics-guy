@@ -1,10 +1,15 @@
 # v7 upper body as one 3D mesh: v7 proportions, tapered face, nose, longer forearms, real grip hand. -> body8.blend (Body + Rig), body8.npz (labels)
 import bpy,mathutils,bmesh,numpy as np,math
 from scipy.spatial import cKDTree
-bpy.ops.wm.open_mainfile(filepath='../model_v5.blend'); sc=bpy.context.scene; fo=bpy.data.objects['Skin']; me=fo.data
+bpy.ops.wm.open_mainfile(filepath='model_A.blend'); sc=bpy.context.scene; fo=bpy.data.objects['Skin']; me=fo.data
 def arr(m,k,n,d=3): a=np.empty(n*d,np.float32); getattr(m,k).foreach_get('co' if k=='vertices' else k,a); return a.reshape(-1,d).astype(float)
 V=arr(me,'vertices',len(me.vertices)); idv=np.empty(len(V),np.float32); me.attributes['idv'].data.foreach_get('value',idv); idv=np.round(idv).astype(int); bg=idv%100
-V00=V.copy(); me.calc_loop_triangles(); F=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('vertices',F); F=F.reshape(-1,3)
+me.calc_loop_triangles(); F=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('vertices',F); F=F.reshape(-1,3)
+C_=np.empty(len(V)*3,np.float32); me.attributes['cn'].data.foreach_get('vector',C_); V00=C_.reshape(-1,3).astype(float)
+from scipy.sparse import coo_matrix,diags
+_i=np.r_[F[:,0],F[:,1],F[:,2]]; _j=np.r_[F[:,1],F[:,2],F[:,0]]; _A=coo_matrix((np.ones(len(_i)),(_i,_j)),(len(V),)*2).tocsr(); _A=_A+_A.T; _A.data[:]=1; _A=diags(1/np.maximum(np.asarray(_A.sum(1)).ravel(),1))@_A; _D=V00-V
+for _ in range(40): _D=.3*_D+.7*(_A@_D)
+V00=V+_D
 G=['none','neck','head','trap','scap','lat','pec','delt','bi','tri','fore','abs','obl','quad','ham','knee','calf','shin','hand','f1','f2','f3','f4','thumb','foot','toeB','toes','ear','toeC']; I={g:i for i,g in enumerate(G)}
 KZ=np.array([-.1,0,.45,.9,1.20,1.47,1.95]); FZ=np.array([-.109,0,.500,.985,1.292,1.560,1.560+.48*.93]); fz=lambda z:np.interp(z,KZ,FZ); W3=lambda p:np.stack([np.asarray(p)[...,0]*.94,np.asarray(p)[...,1]*.96,fz(np.asarray(p)[...,2])],-1)
 ss=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1))
@@ -15,10 +20,10 @@ nk=(bg==I['neck'])|((~hd)&(z>1.47)); s=ss((z-1.462)/.05)*(1-ss((z-1.520)/.045))*
 def bump(c,r,d,w=1): q=np.exp(-(((V-np.array(c))/np.array(r))**2).sum(1)); V[:]+=q[:,None]*np.array(d)*hd[:,None]*w
 bump((0,-.112,1.562),(.0085,.03,.011),(0,-.020,0)); bump((0,-.112,1.580),(.0075,.03,.013),(0,-.011,0)); bump((0,-.11,1.596),(.012,.03,.007),(0,.004,0)); bump((0,-.106,1.541),(.016,.03,.005),(0,-.005,0)); bump((0,-.106,1.529),(.014,.03,.005),(0,-.004,0)); bump((0,-.103,1.500),(.014,.03,.012),(0,-.008,0))
 for sg in(1,-1): bump((sg*.034,-.100,1.583),(.018,.03,.008),(0,.006,0)); bump((sg*.032,-.105,1.606),(.026,.03,.007),(0,-.006,0))
-V=W3(V); El0=np.array([.221,.030,1.120]); Wr0=np.array([.270,-.046,.952]); arm=np.isin(bg,[I[k] for k in('fore','hand','f1','f2','f3','f4','thumb')])
+V=W3(V); El0=np.array([.37916,.030,1.20323]); Wr0=np.array([.51755,-.046,1.09612]); arm=np.isin(bg,[I[k] for k in('fore','hand','f1','f2','f3','f4','thumb')])
 E,Wr={}, {}
 for s in(1,-1):
-    e=W3(El0*[s,1,1]); w=W3(Wr0*[s,1,1]); d=(w-e)/np.linalg.norm(w-e); Lf=np.linalg.norm(w-e); m=(V[:,0]*s>.13)&(V[:,2]<1.36)&(V[:,2]>.7)&(np.abs(V[:,0])>.17*0+.13); r=V-e; u=r@d; m&=(np.linalg.norm(r-u[:,None]*d,axis=1)<.085); g=ss(u/.05)*m
+    e=W3(El0*[s,1,1]); w=W3(Wr0*[s,1,1]); d=(w-e)/np.linalg.norm(w-e); Lf=np.linalg.norm(w-e); m=(V[:,0]*s>.13)&(V[:,2]<1.45)&(V[:,2]>.7)&(np.abs(V[:,0])>.17*0+.13); r=V-e; u=r@d; m&=(np.linalg.norm(r-u[:,None]*d,axis=1)<.085); g=ss(u/.05)*m
     V+=(g*(.22*np.clip(u,0,None)))[:,None]*d; r=V-e; u2=r@d; L2=Lf*1.22; rr=r-u2[:,None]*d; V+=rr*(g*(.12-.24*ss((u2-.48*L2)/(.50*L2))))[:,None]; E[s]=e; Wr[s]=w+d*(.22*Lf)
 bm=bmesh.new(); 
 keep=V[:,2]>fz(.925)-.0; 

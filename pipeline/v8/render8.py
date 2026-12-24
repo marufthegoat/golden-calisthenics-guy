@@ -7,15 +7,22 @@ def bulge(t):                         # the working forearm swells a little as i
         e,w=r.head['forearm'+S],r.head['hand'+S]; d=w-e; L=np.linalg.norm(d); d=d/L; q=V-e; u=q@d/L; m=(V[:,0]*sg>.12)&(ARM>.5); V+=(q-(q@d)[:,None]*d)*(.075*ef*np.exp(-((u-.30)/.20)**2)*m)[:,None]
     return V
 RW,RH=[int(x) for x in os.environ.get('RS','1920,1080').split(',')]; FR=[int(f) for f in sys.argv[1:]]
-r=Rig(); r.key(); LAM=r.lab%100; ARM=(np.isin(LAM,[8,9,10,18,19,20,21,22,23])|(np.abs(r.canon[:,0])>.19)|(r.canon[:,2]<.5)).astype(float); CN=r.canon.copy(); CN[CN[:,2]<.5]=[9,9,-9]; HV,HF=hair()
+r=Rig(); r.key(); LAM=r.lab%100; ARM=((np.abs(r.V[:,0])>.188)|(r.canon[:,2]<.5)).astype(float); CN=r.canon.copy(); CN[CN[:,2]<.5]=[9,9,-9]; HV,HF=hair()
 def smooth(V,n):
     for _ in range(n): V=.4*V+.6*(r.A@V)
     return V
-S4=smooth(r.V,45); S5=smooth(S4,115)
 def nrm(V,F):
     n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); o=np.zeros_like(V); [np.add.at(o,F[:,i],n) for i in range(3)]; return o/(np.linalg.norm(o,axis=1,keepdims=True)+1e-12)
+_a=smooth(r.V,10); _b=smooth(_a,95); _n=nrm(smooth(_a,35),r.F); _c=((_a-_b)*_n).sum(1); _m=1/(1+np.exp((r.V[:,2]-1.545)/.008))*(r.canon[:,2]>.7)*(~np.isin(r.lab%100,[18,19,20,21,22,23]))
+_c=np.where(_c<0,np.clip(_c,-.0042,0)*1.5,np.clip(_c,0,.004)*.7)*_m                 # deeper grooves, fuller bellies; pits are clipped
+for _ in range(4): _c=.5*_c+.5*(r.A@_c)
+r.V=r.V+_n*_c[:,None]
+S1=smooth(r.V,10); S4=smooth(S1,35); S5=smooth(S4,115)
+def nrm(V,F):
+    n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); o=np.zeros_like(V); [np.add.at(o,F[:,i],n) for i in range(3)]; return o/(np.linalg.norm(o,axis=1,keepdims=True)+1e-12)
+RN=nrm(S4,r.F); CV=((S1-smooth(S4,60))*RN).sum(1)            # relief: + on the belly of a muscle, - in the groove between two
 az,el=math.radians(float(os.environ.get('AZ','40'))),math.radians(float(os.environ.get('EL','7'))); CD=np.array([math.sin(az)*math.cos(el),-math.cos(az)*math.cos(el),math.sin(el)]); CT=np.array(eval(os.environ.get('CT','(.03,-.17,1.455)'))); DI=float(os.environ.get('DI','1.75')); LENS=float(os.environ.get('LENS','50'))
-rt=np.array([math.cos(az),math.sin(az),0]); up=np.cross(CD,rt); up=-up if up[2]<0 else up; LT=CD*.40-rt*.62+up*.68; LT/=np.linalg.norm(LT)
+rt=np.array([math.cos(az),math.sin(az),0]); up=np.cross(CD,rt); up=-up if up[2]<0 else up; LT=CD*.17-rt*.66+up*.73; LT/=np.linalg.norm(LT)
 def rbox(x0,x1,y0,y1,z0,z1,b=.02):
     V=[];F=[]; q=[(y0+b,z1),(y1,z1),(y1,z0),(y0,z0),(y0,z1-b)]; n=len(q); V=[[x0,a,c] for a,c in q]+[[x1,a,c] for a,c in q]
     for i in range(n): j=(i+1)%n; F+=[[i,j,n+j],[i,n+j,n+i]]
@@ -49,8 +56,8 @@ C=CT+CD*DI; dep=lambda V:-(C-V)@CD*-1
 D0=r.mats(1); e_=D0['forearm.L'][:3,:3]@r.head['forearm.L']+D0['forearm.L'][:3,3]; w_=D0['hand.L'][:3,:3]@r.head['hand.L']+D0['hand.L'][:3,3]; V0=r.skin(D0); near=(np.abs(V0[:,1]-(e_[1]*.45+w_[1]*.55))<.05)&(V0[:,0]>.1); ztop=V0[near,2].min()+.012; print('bench top',ztop,'elbow',e_.round(3),'wrist',w_.round(3))
 BX=rbox(-.40,.40,w_[1]+.045,e_[1]+.10,ztop-.085,ztop); BX2=rbox(-.33,.33,w_[1]+.10,e_[1]+.04,.55,ztop-.085,.001)
 for f in FR:
-    t0=time.time(); D=r.mats(f); V=r.skin(D,bulge((f-1)/N)); n4=nrm(r.skin(D,S4),r.F); n5=nrm(r.skin(D,S5),r.F); nl=(.5*n4+.5*n5)@LT; n=len(V); O=[]
-    O.append(mesh('B',V,r.F,np.stack([np.full(n,1.),ARM,dep(V)],1),np.stack([nl,nl*0,nl*0],1),CN,r.V))
+    t0=time.time(); D=r.mats(f); V=r.skin(D,bulge((f-1)/N)); n4=nrm(r.skin(D,S4),r.F); n1=nrm(r.skin(D,S1),r.F); nl=n4@LT; n=len(V); O=[]
+    O.append(mesh('B',V,r.F,np.stack([np.full(n,1.),ARM,dep(V)],1),np.stack([nl,n1@LT,CV],1),CN,r.V))
     h=HV@D['head'][:3,:3].T+D['head'][:3,3]; O.append(mesh('H',h,HF,np.stack([np.full(len(h),2.),h*0+0][:1]+[np.zeros(len(h)),dep(h)],1),np.stack([nrm(h,HF)@LT,np.full(len(h),-.05),np.full(len(h),-.05)],1),np.tile([9.,9,-9],(len(h),1)),HV))
     k=0
     sh_,sf_=shorts(); sp=D['spine']; sh_=sh_@sp[:3,:3].T+sp[:3,3]; ex=[((sh_,sf_),7)]+[p for S in('.L','.R') for p in dumbbell(D,S)]+[(BX,5),(BX2,6)]

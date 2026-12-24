@@ -15,7 +15,7 @@ def targets(t,rest):
     for S,s in(('.L',1),('.R',-1)):
         R['clavicle'+S]=R['chest']@rx((0,1,0),math.radians(-s*(2+3*ef)))
         ua=rest['upper_arm'+S]; fa=rest['forearm'+S]; hd=rest['hand'+S]
-        dU=np.array([s*.10,-.60,-.79]); dF=np.array([s*.03,-1,.02+.02*ef]); dU/=np.linalg.norm(dU); dF/=np.linalg.norm(dF); RU=align(ua,dU)@rx((0,0,1),0); R['upper_arm'+S]=RU
+        dU=np.array([s*.24,-.60,-.76]); dF=np.array([s*.06,-1,.02+.02*ef]); dU/=np.linalg.norm(dU); dF/=np.linalg.norm(dF); RU=align(ua,dU)@rx((0,0,1),0); R['upper_arm'+S]=RU
         R0=align(RU@fa,dF)@RU; side=np.cross(dF,(0,0,-1.)); side/=np.linalg.norm(side); up=np.cross(side,dF)   # palm-up frame
         M0=rest['M'+S]                   # columns: thumb, fingers, back of hand
         flat=np.stack([s*np.cross(dF,-up)/1,dF,-up],1) if False else np.stack([s*np.array([1,0,0])-dF*(s*dF[0]),dF,np.array([0,0,-1.])+dF*dF[2]],1); flat/=np.linalg.norm(flat,axis=0)
@@ -35,6 +35,15 @@ class Rig:
             fz=(s.V[:,0]*sg>.12)&(u>-.03)&((r<.10)|(u>L*.9)); lam=s.lab%100; fz&=~np.isin(lam,[3,4,5,6,11,12,13,14]) | (u>L*.5)
             a=ss((u+.035)/.075); b=ss((u-.15*L)/(.70*L)); h=ss((u-L+.022)/.040); X=np.zeros((len(u),len(n))); X[:,ix('hand'+S)]=h; X[:,ix('forearm_twist'+S)]=(1-h)*b*a; X[:,ix('forearm'+S)]=(1-h)*(1-b)*a; X[:,ix('upper_arm'+S)]=(1-a)
             W[fz]=X[fz]
+        # rib cage is one solid piece: arms may only pull the outer edge of the pecs, lats and traps
+        x=s.V[:,0]; z=s.V[:,2]; ax=np.abs(x); zz=(z<1.60); e0=s.head['upper_arm.L']; top=ss((z-(e0[2]-.02))/.09)
+        g_=ss((ax-(.118-.010*top))/.070); cl=ss((ax-.040)/.08); lost=np.zeros(len(ax))
+        for S,sg in(('.L',1),('.R',-1)):
+            i=ix('upper_arm'+S); n0=W[:,i].copy(); W[:,i]*=g_*(x*sg>0); lost+=n0-W[:,i]; i=ix('clavicle'+S); n0=W[:,i].copy(); W[:,i]*=cl; lost+=n0-W[:,i]
+        W[:,ix('chest')]+=lost; sp=ss((z-1.05)/.26); low=z<1.50; t_=W[:,ix('chest')]+W[:,ix('spine')]; W[:,ix('chest')]=np.where(low,t_*sp,W[:,ix('chest')]); W[:,ix('spine')]=np.where(low,t_*(1-sp),W[:,ix('spine')])
+        out=ss((ax-.180)/.035)*(1-top*.55)*zz            # clear of the ribs = belongs to the arm
+        for S,sg in(('.L',1),('.R',-1)):
+            q=out*(x*sg>0); b=[ix(k) for k in('chest','spine','neck','head','clavicle'+S)]; mv=(W[:,b]*q[:,None]).sum(1); W[:,b]*=(1-q)[:,None]; W[:,ix('upper_arm'+S)]+=mv
         hz=ss((s.V[:,2]-1.575)/.045); X=np.zeros_like(W); X[:,ix('head')]=1; W[:]=W*(1-hz[:,None])+X*hz[:,None]; W/=W.sum(1,keepdims=True)
     def adj(s):
         from scipy.sparse import coo_matrix,diags

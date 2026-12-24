@@ -5,7 +5,7 @@ OUT=sys.argv[1]
 _w=lambda q:[tuple(W3((x,0,z))[[0,2]]) for x,z in q]
 HMID=[_w(q) for q in([(-.078,1.690),(-.052,1.722),(-.014,1.738),(-.020,1.712),(-.030,1.726),(-.038,1.694),(-.048,1.714),(-.058,1.678),(-.064,1.700)],[(.022,1.738),(.056,1.718),(.076,1.684),(.060,1.700),(.056,1.680),(.044,1.712),(.036,1.698)])]; HHI=[_w([(-.066,1.700),(-.046,1.722),(-.022,1.733),(-.028,1.722),(-.036,1.714),(-.042,1.716),(-.054,1.698)])]
 rgb=lambda h:tuple(int(h[i:i+2],16)/255 for i in(1,3,5))
-PAL=dict(skin='#dcb193',sh='#94665f',blk='#141117',hair='#141419',hairM='#343a49',hairH='#6a7386',eye='#ffffff',ink='#150d0d',bg='#f1eee9',iron='#2c2f39',ironS='#1a1b22',ironL='#4a4f5e',steel='#aeb4c0',steelS='#737987',pad='#3d4250',padS='#262a34',padL='#565d6e',leg='#23262f',short='#1b1c23',shortD='#0e0e13',shortL='#3b3f4d')
+PAL=dict(skin='#dcb193',sh='#94665f',half='#bd8c78',deep='#75494a',lite='#eccdb3',blk='#141117',hair='#141419',hairM='#343a49',hairH='#6a7386',eye='#ffffff',ink='#150d0d',bg='#f1eee9',iron='#2c2f39',ironS='#1a1b22',ironL='#4a4f5e',steel='#aeb4c0',steelS='#737987',pad='#3d4250',padS='#262a34',padL='#565d6e',leg='#23262f',short='#1b1c23',shortD='#0e0e13',shortL='#3b3f4d')
 g=lambda a,s:cv2.GaussianBlur(a.astype(np.float32),(0,0),s)
 def rdp(q,e,c): return cv2.approxPolyDP(np.asarray(q,np.float32).reshape(-1,1,2),e,c)[:,0].astype(float)
 def resamp(q,step=1.5,c=False):
@@ -81,13 +81,20 @@ def frame(f):
     for i,(base,dark,lite) in {7:('short','shortD','short'),6:('leg','leg','leg'),5:('pad','padS','padL')}.items():
         m=id0==i
         if m.sum()<50: continue
-        R=reg(m,1.2,1.2,0); fill(R,base); c.save(); path(R); c.clip(); fill(reg(m&(fl<.05),.8,1.2,0),dark); fill(reg(m&(fl>.55),.8,1.2,0),lite); sh=m&(fl>.05)&(cs<.02); fill(reg(absorb(sh,m,2500*K*K),4,2.6,1.6,2.5,300*K),dark); c.restore(); edge(R,OW*.75)
+        R=reg(m,1.2,1.2,0); fill(R,base); c.save(); path(R); c.clip(); fill(reg(m&(fl<.05),.8,1.2,0),dark); fill(reg(m&(fl>.55),.8,1.2,0),lite); sk_=cv2.morphologyEx(skin.astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(int(45*K)|1,)*2)); sh=np.zeros((H,W),bool)
+        for t_ in np.linspace(0,1,9): sh|=cv2.warpAffine(sk_,np.float32([[1,0,46*K*t_],[0,1,34*K*t_]]),(W,H))>0
+        sh&=m&(fl>.05); fill(reg(sh,3,2.4,1.4,1.6,300*K),dark); c.restore(); edge(R,OW*.75)
     # ---- skin
     fill(SK,'skin'); c.save(); path(SK); c.clip()
     fld=ext(np.where(skin,b[...,0],0),skin,4.5*K); hand=hd&skin; litf=np.where(cs>.02,1.,0.); nl=ext(np.where(skin,b[...,0],0),skin,2.0*K)
-    form=np.where(hand,nl<.22,fld<.27); cast=(cs<.02)&(b[...,0]>.05)&skin; cast=cv2.morphologyEx(cast.astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(int(5*K)|1,)*2))>0
+    cv=ext(np.where(skin,b[...,2],0),skin,2.6*K); n1=ext(np.where(skin,b[...,1],0),skin,3.0*K); FD=.5*fld+.5*n1+np.clip(cv,-.006,.004)*42
+    form=np.where(hand,nl<.22,FD<.24); cast=(cs<.02)&(b[...,0]>.05)&skin; cast=cv2.morphologyEx(cast.astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(int(5*K)|1,)*2))>0
     nr=cv2.dilate(skin.astype(np.uint8),np.ones((int(13*K)|1,)*2,np.uint8))>0; M=(form&nr)|cast; M=np.where(hand,absorb(M,skin,120*K*K),absorb(M,skin,1500*K*K)); big=M&~cv2.dilate(hand.astype(np.uint8),np.ones((3,3),np.uint8)).astype(bool)
+    nf=skin&~hand; chest=skin&(np.abs(z['pc'][...,0])<.17)&(z['pc'][...,1]<.0)&(z['pc'][...,2]>1.0)&(z['pc'][...,2]<1.45)&(a[...,1]<.5); hf=((FD<np.where(chest,.60,.55))|(cv<np.where(chest,-.0011,-.0016))); gv=nf&nr&(cv<np.where(chest,-.0027,-.0036)); M=M|absorb(gv,nf&gv,700*K*K)&nr&~hand; hf=absorb(hf,nf,900*K*K); lt=(FD>.96)&nf&~cast; lt=absorb(lt,nf,1400*K*K); lt&=nf
+    fill(tidy(iso(g(lt,2.2*K),.5,300*K),3.4*K,2.6*K,1.4),'lite'); fill(tidy(iso(g(hf,1.8*K),.5,200*K),3.0*K,2.4*K,1.4),'half')
     fill(tidy(iso(g(M,1.6*K),.5,150*K),3.2*K,2.6*K,1.6),'sh')
+    dp=M&~hand&((FD<-.34)|(cv<-.0021)); dp=absorb(dp,nf&M,np.where(True,900*K*K,0).item()); fill(tidy(iso(g(dp,1.6*K),.5,160*K),3.0*K,2.2*K,1.4),'deep')
+    gr=(cv<-.0050)&nf&~cv2.dilate(hair.astype(np.uint8),np.ones((int(61*K)|1,)*2,np.uint8)).astype(bool); fill(tidy([q for q in iso(g(gr,1.0*K),.5,620*K) if (lambda s:s[0]>2.6*s[1])(np.sort(cv2.minAreaRect(q.astype(np.float32))[1])[::-1])],2.0*K,1.6*K,1.0),'blk')
     B_,M_,L_,E_=[np.full((H,W),-.05) for _ in range(4)]; B_[skin],M_[skin],L_[skin],E_[skin]=paint(z['pc'][skin],z['pr'][skin],a[...,1][skin],[(q[:3],q[3:6],q[6:15].reshape(3,3),q[15]) for q in z['geo']]); bl,md,ln=[g(ext(x,skin,.6),.5) for x in(B_,M_,L_)]
     ys=np.where(hair)[0]; hy=ys.max() if len(ys) else 0; hx=np.where(hair)[1]; eyez=np.zeros((H,W),bool)
     if len(ys): eyez[:hy+int(60*K),max(0,hx.min()-int(20*K)):hx.max()+int(20*K)]=True
@@ -98,6 +105,7 @@ def frame(f):
     n,l,s_,_=cv2.connectedComponentsWithStats(cv2.dilate(occ.astype(np.uint8),np.ones((3,3),np.uint8))); occ&=np.isin(l,[i for i in range(1,n) if s_[i,4]>90*K])
     dist=cv2.distanceTransform(skin.astype(np.uint8),cv2.DIST_L2,5)
     for q in trace(skeletonize(g(cv2.dilate(occ.astype(np.uint8),np.ones((5,5),np.uint8)),1.2)>.5),int(14*K)):
+        if len(q)<260*K and np.linalg.norm(q[0]-q[-1])<.62*len(q)*1.0 and not hand_[int(q[len(q)//2][1]),int(q[len(q)//2][0])]: continue
         q=gs(resamp(rdp(gs(q,2.5),1.0*K,False)),1.8); en=[0 if dist[int(np.clip(e[1],0,H-1)),int(np.clip(e[0],0,W-1))]<9*K else .3 for e in(q[0],q[-1])]; ink(q,OW*(1.0 if len(q)>60*K else .8),*en)
     c.restore(); edge(SK,OW*.8)
     # ---- iron, then hair
