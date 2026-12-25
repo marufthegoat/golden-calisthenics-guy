@@ -45,7 +45,8 @@ Other versions as built:
   2. `CL=0.0034 python3 real.py eg.blend R_eg.png 1920 1080 48` and `SWEAT=0 python3 real.py er.blend R_er.png 1920 1080 48` (about 5 min each on 2 cores): Cycles, physically based skin/muscle, fused skin, veins from `veins.json` (paths in a 960x540 frame), 3D sweat beads. The saved `R_er.png` predates the last small lighting changes.
   3. Make a blank source and the background + text with `layout.py` (`"bg":"blue"`, v41 text settings) as `/tmp/bgtext.png`, then `python3 compose_real.py base42.png` (run next to the R_*, er_* files in `renders/base/`).
   4. `LFS=62 python3 tagarrow.py base42.png Thumbnail_v42.png 244 651 "20 MUSCLES" 391 634 570 700 742 626`
-- **v48 (awaiting approval):** v47 with fewer, larger, crisper shadow planes. `build48.sh` rebuilds it.
+- **v49 (awaiting approval):** the original's painted shading and line widths on the clean drawing. `build49.sh` rebuilds it.
+- **v48:** v47 with fewer, larger, crisper shadow planes. `build48.sh` rebuilds it.
 - **v47 (the mix the user picked):** mix of v45 and v46. Both shadings become light levels (0 deep .. 4 rim), are averaged (`WO` = weight of the old one, default .48) and cut into crisp tones again; old hair and muscle render, v45's rim and black creases. `build47.sh` rebuilds it.
 - **v46:** the original painted gold shading, hair and muscle render (`dg`, `dr_E`) under the new clean lines, no sweat. `build46.sh` rebuilds it.
 - **v45 (flat angular gold shading; user preferred the old shading):** the old yellow character (v41) with all lines redrawn, no sweat. Same drawing as v44 with `GOLD=1` (gold palette, light planes `GLOW`, heavier outline on the shadow side); `build45.sh` rebuilds it.

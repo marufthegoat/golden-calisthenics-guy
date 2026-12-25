@@ -166,3 +166,9 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Shorts are fitted to every body point near the hips, so thick forearms must be excluded (fixed in `render.py`).
 - Fewer tones (5), large minimum patch size and long straight edges read as deliberate; many small tones read as blotches.
 - Thumbnail v48 = v47 with the same calmer shading (`build48.sh`), same drawing and layout.
+
+## Old shading on the clean drawing (Dec 24 2026)
+- When the user says "the old shading" they mean the ORIGINAL yellow thumbnail (v41), not the previous version.
+- `mixink3.py` (any view, on the `s2_*` renders with the fixed proportions) and `build49.sh` (thumbnail v49): about 75% original painted tones, only the original's five golds with hard steps, no black creases, smallest specks removed.
+- Line widths measured on the original at 3200 px: outline an even 10, inside about 7. The mix had drifted to 12-13 outside and up to 21 in the creases.
+- Back view: `LIGHT="-.80,-.02,.34" WO=.6`.
