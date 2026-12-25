@@ -184,3 +184,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - `TRAPLOW=2.7` is for the BACK view only. In side, 3/4 and posed views it makes an upper back hump.
 - Forearm lines that hook back at the elbow are trimmed.
 - Still weak: fists without fingers, crumpled waistband in twisted poses, no ear in side view, not tested in motion. The side view shorts fix is drawn per picture (camera 57 to 120 degrees), so it may pop in a turning shot.
+
+## Side abs (Dec 24)
+- `mixink5.py` is now the current inker. It adds three slanted shaded blocks per side, running down and in towards the abs, with no lines. Strength is `OBL` (default 1, 0 = off, .6 = softer).
+- Flatten the old shading under the blocks first, or they look scratchy.
+- The back view is unchanged.
