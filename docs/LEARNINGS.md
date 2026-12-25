@@ -189,3 +189,11 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - `mixink5.py` is now the current inker. It adds three slanted shaded blocks per side, running down and in towards the abs, with no lines. Strength is `OBL` (default 1, 0 = off, .6 = softer).
 - Flatten the old shading under the blocks first, or they look scratchy.
 - The back view is unchanged.
+
+## Lean pass (Dec 24)
+- Current files: `mixink6.py`, `stand_gold4.sh`, `pose_gold4.sh`.
+- Smaller muscles do not read as leaner. Separation does: each muscle head of the shoulder, chest and arm gets a lit edge and a shaded edge (`CUT`, default 1).
+- Chest outline: the breastbone is split evenly between the pecs, so the middle line is straight and both sides match.
+- Abs softened with `ABK=.60`, side abs with `OBL=.75`.
+- Model: `UPPER=1.10`, `DELTF=0.18` (no ball shoulders), `TRAPF=0.30`, `LATF=0.35` (no step on the upper back), `TRAPLOW=1.1` on the back view only.
+- Draw one full size view at a time. Two at once can run out of memory.

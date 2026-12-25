@@ -193,6 +193,7 @@ for ob in list(bpy.data.objects):
         if 'external oblique' in _nm and globals().get('OBLF'): _f=OBLF
         if 'rectus sheath' in _nm and globals().get('SHEATHF'): _f=SHEATHF
         if 'pectoralis major' in _nm and globals().get('PECF'): _f=PECF
+        if 'deltoid' in _nm and globals().get('DELTF') is not None: _f=DELTF      # flatter shoulder caps, no round balls
         if 'external oblique' in _nm and globals().get('OBLF'):
             _M=np.array(ob.matrix_world); _c=np.empty(len(ob.data.vertices)*3); ob.data.vertices.foreach_get('co',_c); _W=_c.reshape(-1,3)@_M[:3,:3].T+_M[:3,3]
             _x0,_x1=globals().get('OBLX',(0.085,0.125)); _s=np.clip((np.abs(_W[:,0])-_x0)/(_x1-_x0),0,1); _s=_s*_s*(3-2*_s)
@@ -202,6 +203,8 @@ for ob in list(bpy.data.objects):
             dm.strength=INFLATE*_f/_ws; dm.vertex_group='oblw'
 
         if 'sternocleido' in _nm: _f=globals().get('SCMF',_f)
+        if 'latissimus' in _nm and globals().get('LATF') is not None: _f=LATF      # no step on the back where the lat meets the trap
+        if 'trapezius' in _nm and globals().get('TRAPF') is not None: _f=TRAPF      # upper traps step down with the flatter shoulders
         if 'ascending part' in _nm and 'trapezius' in _nm and globals().get('TRAPLOW'): _f=TRAPLOW      # lower traps must stay on top of the lats
         dm.strength=INFLATE*_f/_ws
         if globals().get('ARMX') and globals().get('HANDS3D'):
