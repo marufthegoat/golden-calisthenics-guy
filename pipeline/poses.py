@@ -31,3 +31,5 @@ KW=M({'_fist':'LR','_bar':1,'_twL':-110,'_twR':110,'_rollL':-70,'_rollR':70,'spi
 KW3=M({'_fist':'LR','_bar':1,'_twL':-110,'_twR':110,'_rollL':-70,'_rollR':70,'spine':[('x',34)],'chest':[('x',8)],'neck':[('x',-6)],'head':[('x',2),('z',30)],
  'Lup':[('x',-74),('y',4)],'Llo':[('x',-52)],'Lhand':[('x',-28)],
  'Lth':[('x',-4),('y',-3)],'Lsn':[('x',92)],'Lft':[('x',40)]})
+
+P7=M({'_fist':'LR','Lup':[('z',6),('x',-14)],'Llo':[('x',-82)],'Lhand':[('x',-22)],'head':[('x',10)],'Lth':[('y',-4)]})      # palms up wrist curl

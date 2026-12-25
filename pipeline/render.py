@@ -112,6 +112,9 @@ if globals().get('PROP'):
             k_,dz_,yr_=PEC[:3]; zr_=PEC[3] if len(PEC)>3 else 0.0
             zl_=w[:,2].min(); rz_=np.clip((w[:,2]-zl_)/zr_,0,1) if zr_>0 else np.ones(len(w)); rz_=rz_*rz_*(3-2*rz_)
             fr_=w[:,1]<yr_; ke_=1+(k_-1)*rz_; w[fr_,1]=yr_+(w[fr_,1]-yr_)*ke_[fr_]; w[:,2]+=dz_*np.clip((yr_-w[:,1])/0.05,0,1)
+        if globals().get('TRAPUP') and 'trapezius' in nm.lower() and 'ascending' not in nm.lower():      # upper traps: a full slope from the neck to the shoulder instead of a flat shelf
+            ax_=np.abs(w[:,0]); lf_=np.interp(ax_,[0.030,0.045,0.060,0.080,0.100,0.120,0.140,0.158,0.170],[0,0.006,0.020,0.031,0.033,0.026,0.014,0.004,0]); k_=np.clip((w[:,2]-1.365)/0.07,0,1); k_=k_*k_*(3-2*k_)
+            w[:,2]+=TRAPUP*lf_*k_
         if globals().get('PECFLAT') and 'pectoralis major' in nm.lower():      # straight lower edge: whatever hangs below z0 is pulled up to a fraction of its drop
             z0_,kf_=PECFLAT; lw_=w[:,2]<z0_; w[lw_,2]=z0_-(z0_-w[lw_,2])*kf_
         if globals().get('ARMX') and isarm(nm,w):
@@ -570,6 +573,22 @@ if globals().get('HANDS3D'):
         for p in hob.data.polygons: p.use_smooth=True
         print('hand islands',len(_isl),'removed',len(_isl)-1 if _dl else 0)
         hob.data.materials.append(mus); hob.data.materials.append(ol); nh+=1
+        if FIST and globals().get('HANDSPLIT'):                                   # give every finger of a fist its own part, so the drawing can separate them
+            _S='L' if sg>0 else 'R'; _sg=[]
+            for _k,f in enumerate(FN):
+                for _i in range(3): _sg.append((np.array(FP[f][_i]),np.array(FP[f][_i+1]),HH.get('rp',0.0092)*K,_k+1))
+                _m0=np.array(mcs[f][0]); _m1=np.array(mcs[f][1]); _mk=_m0+(_m1-_m0)*0.66; _sg.append((_m0,_mk,rpl,0)); _sg.append((_mk,_m1,rpl,_k+1))      # knuckles belong to their finger
+            _sg.append((np.array(b),np.array(p1),tr,5)); _sg.append((np.array(p1),np.array(p2),tr,5)); _sg.append((np.array(a),np.array(b),rth,0))
+            _c=np.array([p_.center[:] for p_ in hob.data.polygons]); _D=[]
+            for _a,_b,_r,_l in _sg:
+                _d=_b-_a; _t=np.clip(((_c-_a)@_d)/(_d@_d),0,1); _D.append(np.linalg.norm(_c-_a-_t[:,None]*_d,axis=1)-_r)
+            _lab=np.array([x[3] for x in _sg])[np.argmin(np.array(_D),0)]
+            for _l in range(1,6):
+                if (_lab==_l).sum()<20: continue
+                _b2=bmesh.new(); _b2.from_mesh(hob.data); _b2.faces.ensure_lookup_table(); bmesh.ops.delete(_b2,geom=[_b2.faces[_i] for _i in np.where(_lab!=_l)[0]],context='FACES')
+                _m2=hob.data.copy(); _b2.to_mesh(_m2); _b2.free(); _o2=bpy.data.objects.new('HandMergedF%d%s'%(_l,_S),_m2); sc.collection.objects.link(_o2)
+            _b2=bmesh.new(); _b2.from_mesh(hob.data); _b2.faces.ensure_lookup_table(); bmesh.ops.delete(_b2,geom=[_b2.faces[_i] for _i in np.where(_lab!=0)[0]],context='FACES'); _b2.to_mesh(hob.data); _b2.free()
+            print('fist split',_S,np.bincount(_lab))
     print('hands merged',nh)
 if globals().get('NECKFILL'):
     import bmesh

@@ -205,3 +205,11 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Shorts were measured around hidden hip tissue. `SHORTS=dict(fit=1,...)` fits them to the visible body.
 - Abs: narrower blocks, `ABK=.62`, `OBL=.60`.
 - Still weak: small step on the upper back in the side view (`LATF` against `TRAPF`), one finger touching the shorts in the 3/4 view, fists without fingers.
+
+## Traps, fists, forearm (Dec 25)
+- Current files: `mixink8.py`, `stand_gold6.sh`, `pose_gold6.sh`.
+- `TRAPUP=0.60` lifts the upper traps into a slope from neck to shoulder. 1.0 swallows the neck.
+- `LATF=1.15` removes the upper back step in the side view.
+- `HANDSPLIT=1` gives each finger of a fist its own part, so knuckles and fingers get lines. Fists only.
+- Forearm shading used to skip any muscle with "ulna" in its name. Fixed.
+- New pose `P7`: palms up wrist curl.
