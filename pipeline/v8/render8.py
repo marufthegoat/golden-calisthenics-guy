@@ -1,7 +1,6 @@
 # geometry passes from Blender for one or more frames: python3 render8.py f1 f2 ... -> /tmp/p8_XXX.npz
 import sys,os,time; from geo8 import *; from paint8 import paint
 import bpy; from mathutils import Vector
-CHIN=float(os.environ.get('CHIN','.22'))
 def bulge(t):                         # the working forearm swells a little as it contracts
     ef=(curl(t%1)+36)/84; V=r.V.copy()
     for S,sg in(('.L',1),('.R',-1)):
@@ -14,8 +13,6 @@ def smooth(V,n):
     return V
 def nrm(V,F):
     n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); o=np.zeros_like(V); [np.add.at(o,F[:,i],n) for i in range(3)]; return o/(np.linalg.norm(o,axis=1,keepdims=True)+1e-12)
-_s=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1)); _cz,_cy=r.canon[:,2],r.canon[:,1]                # chin: a little wider and blunter, jaw angle untouched
-_q=_s((1.552-_cz)/.042)*_s((-.030-_cy)/.030)*(_cz>1.478)*(r.V[:,2]>1.55); r.V[:,0]*=1+CHIN*_q
 _a=smooth(r.V,10); _b=smooth(_a,95); _n=nrm(smooth(_a,35),r.F); _c=((_a-_b)*_n).sum(1); _m=1/(1+np.exp((r.V[:,2]-1.545)/.008))*(r.canon[:,2]>.7)*(~np.isin(r.lab%100,[18,19,20,21,22,23]))
 _c=np.where(_c<0,np.clip(_c,-.0042,0)*1.5,np.clip(_c,0,.004)*.7)*_m                 # deeper grooves, fuller bellies; pits are clipped
 for _ in range(4): _c=.5*_c+.5*(r.A@_c)

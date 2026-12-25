@@ -103,7 +103,7 @@ def frame(f):
     TOT=FD+np.clip(cv,-.006,.004)*42; csh=flow(((cs<.02)&(b[...,0]>.05)).astype(np.float32),4.0)
     hz=ds(pc[...,2])>1.47                       # head and neck
     # parts drawn on their own, back to front, so every plane ends exactly on the contour line
-    armf=ds(a[...,1])>.5; xr=ds(pr[...,0]); hand2=ds(hand)>.5; far=s2&armf&(xr<0); nea=s2&armf&(xr>0); body=s2&~armf
+    armf=ds(a[...,1])>.5; xr=ds(pr[...,0]); hand2=ds(hand)>.5; far=s2&armf&(xr<0); nea=s2&armf&(xr>0); HD=skin&(a[...,1]<.5)&(np.abs(pr[...,0])<.115)&(pr[...,2]>np.interp(pr[...,1],[-.12,-.09,-.045,0,.03,.06,.1],[1.592,1.596,1.606,1.628,1.648,1.69,1.72])); hdd=ds(HD)>.5; hdd=absorb(hdd,s2,int(600*K*K)); q_=cv2.connectedComponentsWithStats(hdd.astype(np.uint8)); hdd=q_[1]==(1+int(np.argmax(q_[2][1:,4]))) if q_[0]>1 else hdd; body=s2&~armf&~hdd
     def grow(m,n):
         m=m.astype(np.float32); s_=s2.astype(np.float32)
         for _ in range(n): q=m.copy(); q[:,1:]=np.maximum(q[:,1:],m[:,:-1]*cx); q[:,:-1]=np.maximum(q[:,:-1],m[:,1:]*cx); q[1:]=np.maximum(q[1:],m[:-1]*cy); q[:-1]=np.maximum(q[:-1],m[1:]*cy); m=q
@@ -113,8 +113,16 @@ def frame(f):
         w=g(P,7*K/2); e=g(m&P,7*K/2)/np.maximum(w,1e-4); near=cv2.dilate(P.astype(np.uint8),el_(9*K/2))>0; q=np.where(P,m,(e>.5)&near); q=np.pad(q.astype(np.uint8),40)
         q=cv2.morphologyEx(cv2.morphologyEx(q,cv2.MORPH_OPEN,el_(rad*K/2)),cv2.MORPH_CLOSE,el_(rad*K/2))[40:-40,40:-40]>0; q=absorb(q,P,amin*K*K/4)
         return [gs(resamp(rdp(gs(resamp(u*2+.5,1.5,True),4.0*K,True),EPS*K,True),1.5,True),1.5*K,True) for u in iso(g(q,1.0),.5,amin*K*K/5)]
+    plane2=lambda m,am:[gs(resamp(rdp(gs(resamp(u,1.5,True),2.5*K,True),3.4*K,True),1.5,True),.9*K,True) for u in iso(g(m,.8),.5,am*K*K)]
     ALL=[np.array([[0,0],[W,0],[W,H],[0,H]],float)]
-    for P,cl in((body,None),(far,None),(nea,1)):
+    for P,cl in((body,None),(hdd,2),(far,None),(nea,1)):
+        if cl==2:                               # shadow the jaw throws on the neck: the jaw outline itself, moved down
+            H_=(cv2.resize(hdd.astype(np.uint8),(W,H),interpolation=cv2.INTER_NEAREST)); nk=skin&(a[...,1]<.5)&(np.abs(pc[...,0])<.14)&(pc[...,2]>1.36)&(pc[...,2]<1.62)&(H_<1)
+            for (dx_,dy_),cc in(((10,27),'deep'),((3,9),'blk')):
+                sw=np.zeros((H,W),bool)
+                for t_ in np.linspace(0,1,16): sw|=cv2.warpAffine(H_,np.float32([[1,0,dx_*K*t_],[0,1,dy_*K*t_]]),(W,H))>0
+                sw&=cv2.dilate((nk|(H_>0)).astype(np.uint8),el_(3*K))>0; sw|=(H_>0); Q_=plane2(sw,300); fill(Q_,cc); edge(Q_,1.6*K) if cc=='blk' else 0
+
         Pg=grow(P,int(26*K)); T_=TOT; ch=chest
         hf=(T_<np.where(ch,.60,.55))|(cv<np.where(ch,-.0011,-.0017)); sh_=(T_<.25)|(csh>.5)|(ch&(cv<-.0030)); dp_=(T_<-.33); hf|=sh_; hf&=Pg; sh_&=Pg; dp_&=Pg&sh_
         c.push_group(); fill(ALL,'skin'); fill(plane(hf,Pg,7,1500),'half'); fill(plane(sh_,Pg,7,1700),'sh'); fill(plane(dp_,Pg,9,3200),'deep'); c.pop_group_to_source(); pt=c.get_source(); c.save(); path(tidy(iso(g(up_(P.astype(np.float32)),1.0),.5,60),1.0,.8*K,.5) if P is not body else ALL); c.clip(); c.set_source(pt); c.paint(); c.restore()
@@ -128,14 +136,15 @@ def frame(f):
     fill(tidy(iso(md,0,40),1.2,1.2*K,.8),'sh'); fill(tidy(iso(bl,0,25),1.0,.9*K,.6),'blk')
     EY=tidy(iso(g(E_,.5),0,12),.8,.5*K,.3); fill(EY,'eye'); edge(EY,1.4*K); path(iso(ln,0,6)); c.set_source_rgb(*rgb(PAL['ink'])); c.fill()
     # depth steps: arm over chest, fingers, chin over neck
-    st=cv2.dilate(dep.astype(np.float32),np.ones((3,3),np.uint8))-dep; hand_=(z['pc'][...,2]<.5)&skin; occ=skin&(st>np.where(hand_,.006,.016))&(st<3)&~hair; near_other=cv2.dilate((~skin).astype(np.uint8),np.ones((5,5),np.uint8))>0; occ&=~near_other
+    st=cv2.dilate(dep.astype(np.float32),np.ones((3,3),np.uint8))-dep; hand_=(z['pc'][...,2]<.5)&skin; hdz=skin&(pc[...,2]>1.40)&(pc[...,2]<1.62)&(a[...,1]<.5)&(np.abs(pc[...,0])<.10); hm_=skin&(pc[...,2]>1.483)&(pc[...,2]<1.75)&(a[...,1]<.5); hn_=cv2.dilate(hm_.astype(np.uint8),np.ones((7,7),np.uint8))>0; occ=skin&(st>np.where(hand_,.006,np.where(hdz,.007,.016)))&~(hdz&~hn_)&(st<3)&~hair; near_other=cv2.dilate((~skin).astype(np.uint8),np.ones((5,5),np.uint8))>0; occ&=~near_other
     n,l,s_,_=cv2.connectedComponentsWithStats(cv2.dilate(occ.astype(np.uint8),np.ones((3,3),np.uint8))); occ&=np.isin(l,[i for i in range(1,n) if s_[i,4]>90*K])
     dist=cv2.distanceTransform(skin.astype(np.uint8),cv2.DIST_L2,5)
     for q in trace(skeletonize(g(cv2.dilate(occ.astype(np.uint8),np.ones((5,5),np.uint8)),1.2)>.5),int(14*K)):
         _p=pc[int(q[len(q)//2][1]),int(q[len(q)//2][0])]; wristy=a[int(q[len(q)//2][1]),int(q[len(q)//2][0]),1]>.5 and .5<_p[2]<1.05 and len(q)<300*K
         mid_=(int(q[len(q)//2][1]),int(q[len(q)//2][0])); wristy|=bool(hand_[mid_]) and not cv2.dilate((id0==4).astype(np.uint8),el_(22*K))[mid_]
-        if (len(q)<150*K or wristy or inn[np.clip(q[:,1].astype(int),0,H-1),np.clip(q[:,0].astype(int),0,W-1)].mean()>.4) and (wristy or not hand_[mid_]): continue
-        q=gs(resamp(rdp(gs(q,2.5),1.0*K,False)),1.8); en=[0 if dist[int(np.clip(e[1],0,H-1)),int(np.clip(e[0],0,W-1))]<9*K else .3 for e in(q[0],q[-1])]; ink(q,OW*(1.0 if len(q)>60*K else .8),*en)
+        face_=bool(np.median(hdz[q[:,1].astype(int),q[:,0].astype(int)])); print(f,'line',len(q),mid_,np.round(_p,3),face_) if os.environ.get('DBG') else 0
+        if (len(q)<(24*K if face_ else 150*K) or wristy or inn[np.clip(q[:,1].astype(int),0,H-1),np.clip(q[:,0].astype(int),0,W-1)].mean()>.4) and (wristy or not hand_[mid_]): continue
+        q=gs(resamp(rdp(gs(q,2.5),(4.2 if face_ else 1.0)*K,False)),1.2 if face_ else 1.8); en=[0 if dist[int(np.clip(e[1],0,H-1)),int(np.clip(e[0],0,W-1))]<9*K else .3 for e in(q[0],q[-1])]; ink(q,OW*(1.0 if len(q)>60*K else .8),*en)
     c.restore(); edge(SK,OW*.8)
     # ---- iron, then hair
     for i,(base,dark,lite) in {3:('iron','ironS','ironL'),4:('steel','steelS','steel')}.items():

@@ -28,3 +28,14 @@ def cutaway(z,a,skin,K,H,W,c,fill,edge,path,TOT,cv,up_,OW,PAL,iso,tidy,g):
     c.save(); path(SH); c.clip(); fill(REG,'md'); fill(R(np.clip(F['md'],-4,4)),'mdd'); c.restore()
     fill(R(np.clip(F['t'],-4,4),12),'t'); fill(R(np.clip(F['td'],-4,4),12),'td'); c.save(); path(SH); c.clip(); fill(R(np.clip(F['t'],-4,4),12),'td'); fill(R(np.clip(F['td'],-4,4),12),'tdd'); c.restore()
     fill(R(np.clip(F['gap'],-4,4),20,.7),'gap'); c.restore(); c.restore(); return inn
+
+def fields(V,geo,arm):                        # the same bundles as plain numbers per 3D point (positive = inside), for the character file
+    e,w,M=geo[0],geo[1],geo[2]; d=w-e; L=np.linalg.norm(d); d=d/L; r=V-e; uu=r@d/L; A=(np.degrees(np.arctan2(r@M[:,0],r@M[:,2]))+100)%360-100
+    P=(arm>.5)&(V[:,0]>.12)&(uu>-.12)&(uu<1.15)&(np.linalg.norm(r-(r@d)[:,None]*d,axis=1)<.09); F={k:np.full(len(V),-9.) for k in('in','md','ml','t','td','gap')}
+    ph=np.interp(A,EDG,np.arange(len(EDG))); fr=np.abs((ph%1)-.5)*2; hi_=1.10-.13*fr**1.2-.10*ss((25-A)/40); lo_=.045+.030*np.cos(np.radians(A-20))+.055*fr; F['in']=np.where(P&(A<EDG[-1])&(A>EDG[0]),np.minimum(uu-lo_,hi_-uu)*110,-9)
+    for i in range(len(EDG)-1):
+        lo,hi=EDG[i],EDG[i+1]; b=P&(A>=lo-3)&(A<=hi+3); s=(A-(lo+hi)/2)/((hi-lo)/2); hw=(hi-lo)/2*np.pi/180*.040/.0022
+        def put(k,f): F[k]=np.where(b,np.maximum(F[k],f),F[k])
+        put('gap',(np.abs(s)-(.90-.10*ss((uu-.45)/.5)))*hw); put('md',(-s-.10)*hw); put('ml',(.13*np.sqrt(np.clip(np.minimum((uu-.18)/.16,(.55-uu)/.20),0,1))-.02-np.abs(s-.40))*hw)
+        tw=.66*ss((uu-TN[i]+.06)/.50)**.8; t=np.where(uu>TN[i]-.06,tw-np.abs(s),-1)*hw; put('t',t); put('td',np.minimum(t,(-s-.10)*hw))
+    return F

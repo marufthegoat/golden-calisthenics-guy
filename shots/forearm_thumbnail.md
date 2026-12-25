@@ -45,6 +45,10 @@ Other versions as built:
   2. `CL=0.0034 python3 real.py eg.blend R_eg.png 1920 1080 48` and `SWEAT=0 python3 real.py er.blend R_er.png 1920 1080 48` (about 5 min each on 2 cores): Cycles, physically based skin/muscle, fused skin, veins from `veins.json` (paths in a 960x540 frame), 3D sweat beads. The saved `R_er.png` predates the last small lighting changes.
   3. Make a blank source and the background + text with `layout.py` (`"bg":"blue"`, v41 text settings) as `/tmp/bgtext.png`, then `python3 compose_real.py base42.png` (run next to the R_*, er_* files in `renders/base/`).
   4. `LFS=62 python3 tagarrow.py base42.png Thumbnail_v42.png 244 651 "20 MUSCLES" 391 634 570 700 742 626`
+- **v43 (awaiting approval):** v41's exact pose, camera and layout, redrawn as clean vectors in peach-tan with no sweat. Run next to v41's files:
+  1. `MARKS=1 python3 redraw41.py c1m.png c1a.png` (outline traced from the `dg_id` mask, muscle lines and shadow planes hand-placed, forearm from `dr_E`; prints the overlap with the original outline: 0.995 without `MARKS`)
+  2. `layout.py` / `tagarrow.py` with v41's settings, `src` = c1m.png, `alpha` = c1a.png.
+  The user prefers this old pose and silhouette over the v7/v8 model for the thumbnail.
 - **v41 (current):** v40 on the original blue background** (layout.py `"bg":"blue","shc":"0.02,0.06,0.16","grad":"0.78,0.85,0.95"`). Blue is the complement of gold.
 - v40: the gold strain version (anger mark + shaking hands, as in v22) in the v39 layout.** Gold `d_sw.png` → `props_steel.py` → the two `notchfix.py` passes → `strain.py dg in out 2005 880 58` → `redpop.py` 1.18 → `layout.py` / `tagarrow.py` with v39's settings. The cut-out shape must include the shake marks, which sit outside the body (alpha source `d_sw_gnb_s.png`).
 - v39: full layout redesign. "won't / grow." stacked big on the left, character about 20% bigger on the right (scale 0.47), the bubble replaced by a red "20 MUSCLES" tag plus a bold white arrow to the cut-open forearm, and the red muscles made about 18% brighter. Built from v37's `d_sw_skin_n2.png`:
