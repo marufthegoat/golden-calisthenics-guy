@@ -10,6 +10,9 @@ hair=sel(lambda n:n.startswith('Hair')); shorts=sel(lambda n:n.startswith('Short
 fg=idx>0; bgc=col[3,3]; vis=np.abs(col-bgc).sum(2)>14
 PAL=dict(bg='#f4efe6',ink='#120d0e',skin='#dcb193',half='#a46f5b',shadow='#643a38',blk='#141117',hi='#fbe6d0',hair='#0c0c10',hair2='#1d2029',hair3='#3a4152',sh='#17181e',sh2='#22242d',plate='#3f434d',plate2='#545966',plateD='#2e313a',pad='#3b3f49',padL='#565b68',padD='#2b2e37',fr='#8d929d',frL='#b3b7c0',frD='#686d78',st='#c3c8d2',stL='#f2f4f7',stD='#7d8391',
  m='#c5262b',mL='#e2443f',mD='#8f161d',mDD='#560c13',t='#dfe3ea',tL='#f7f8fa',tD='#aab3c2',tDD='#737d8f',eye='#ffffff')
+import os
+GOLD=bool(os.environ.get('GOLD'))
+if GOLD: PAL.update(skin='#e9b028',half='#b8780f',shadow='#6a3d08',hi='#fff0a0',glow='#f9d661',ink='#100a06',blk='#100a06')
 rgb=lambda h:tuple(int(h[i:i+2],16)/255 for i in(1,3,5))
 g=lambda a,s:cv2.GaussianBlur(a.astype(np.float32),(0,0),s)
 S=cairo.ImageSurface(cairo.FORMAT_RGB24,W,H); c=cairo.Context(S); c.set_source_rgb(*rgb(PAL['bg'])); c.paint(); c.set_fill_rule(1)
@@ -95,12 +98,15 @@ prop(frame,'fr',[(lum>158,'frL'),(lum<120,'frD')]); prop(pad,'pad',[(lum>47,'pad
 SQ=cont(holes(shorts,4000),3,13,3000,0); fill(SQ,'sh'); clip(SQ); fill(tone(shorts,lum>24,8,8,3000),'sh2'); c.restore(); 
 # ---- skin
 sk2=holes(cv2.morphologyEx(skin.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((9,9),np.uint8))>0,900)
-SK=calm(cont(sk2,2.5,7,500),[(2060,930,2850,1890),(1700,1190,1960,1420),(1330,1580,1800,1800),(1520,1815,1965,1905),(1940,1650,2010,1800),(2200,1900,2900,2120)]); fill(SK,'skin'); clip(SK); R=col[...,0]
+SK=calm(cont(sk2,2.5,7,500),[(2060,930,2850,1890),(1700,1190,1960,1420),(1330,1580,1800,1800),(1520,1815,1965,1905),(1940,1650,2010,1800),(2200,1900,2900,2120)]); 
+if GOLD:                                                      # line weight: the outline swells on the shadow side (down and away from the light)
+    for k in(3,6): c.save(); c.translate(k*.75,k); edge(SK,OUT); c.restore()
+fill(SK,'skin'); clip(SK); R=col[...,0]
 mid=(R<206); deep=(R<150)
 legs=skin&(np.mgrid[0:H,0:W][0]>2150); fill(tone(legs,mid,11,7,5200,3.),'half'); fill(tone(legs,deep,11,7,4200,3.),'shadow')
 soft=lambda P:smooth(resamp(np.array(P,float),2.,True),5)    # straight cel planes with barely eased corners
-from planes44 import HALF,LIT,CORE,BLACK,HIGH; soft=lambda P:smooth(resamp(np.array(P,float),2.,True),2.2)
-for G_,k in((HALF,'half'),(LIT,'skin'),(CORE,'shadow'),(BLACK,'blk'),(HIGH,'hi')):
+from planes44 import HALF,LIT,CORE,BLACK,HIGH,GLOW; soft=lambda P:smooth(resamp(np.array(P,float),2.,True),2.2)
+for G_,k in((GLOW if GOLD else [],'glow'),(HALF,'half'),(LIT,'skin'),(CORE,'shadow'),(BLACK,'blk'),(HIGH,'hi')):
     for P in G_: fill([soft(P)],k)
 # rim: the strip of skin along the neck, traps and back that faces up and behind
 skr=np.zeros((H,W),np.uint8); [cv2.fillPoly(skr,[np.round(q).astype(np.int32)],1) for q in SK]; rim=(skr>0)&~(cv2.warpAffine(skr,np.float32([[1,0,-17],[0,1,15]]),(W,H))>0)&grow(~fg,34); Y_,X_=np.mgrid[0:H,0:W]; rim&=(X_>2060)&(X_<2790)&(Y_>880)&(Y_<1880); fill(cont(rim,2.5,4,900,3.5),'hi')
