@@ -112,6 +112,8 @@ if globals().get('PROP'):
             k_,dz_,yr_=PEC[:3]; zr_=PEC[3] if len(PEC)>3 else 0.0
             zl_=w[:,2].min(); rz_=np.clip((w[:,2]-zl_)/zr_,0,1) if zr_>0 else np.ones(len(w)); rz_=rz_*rz_*(3-2*rz_)
             fr_=w[:,1]<yr_; ke_=1+(k_-1)*rz_; w[fr_,1]=yr_+(w[fr_,1]-yr_)*ke_[fr_]; w[:,2]+=dz_*np.clip((yr_-w[:,1])/0.05,0,1)
+        if globals().get('PECFLAT') and 'pectoralis major' in nm.lower():      # straight lower edge: whatever hangs below z0 is pulled up to a fraction of its drop
+            z0_,kf_=PECFLAT; lw_=w[:,2]<z0_; w[lw_,2]=z0_-(z0_-w[lw_,2])*kf_
         if globals().get('ARMX') and isarm(nm,w):
             FA,HSC,FAC,FAW=ARMX
             el,wr=AJ[1 if w[:,0].mean()>0 else -1]; ab=wr-el; L2=ab@ab
@@ -923,6 +925,7 @@ if globals().get('SHORTS',False):
         mw=ob.matrix_world; P=[mw@mathutils.Vector(c) for c in ob.bound_box]
         if max(p.z for p in P)<SH_BOT-0.02 or min(p.z for p in P)>SH_TOP+0.02: continue
         if abs(sum(p.x for p in P)/8)>0.195: continue
+        if globals().get('ARMX') and 'ARMK' in globals() and any(k in nm.lower() for k in ARMK) and abs(sum(p.x for p in P)/8)>0.155: continue   # forearms hang beside the hips
         ev=ob.evaluated_get(dgs); me=ev.to_mesh(); co=np.empty(len(me.vertices)*3); me.vertices.foreach_get('co',co); ev.to_mesh_clear()
         co=co.reshape(-1,3); M=np.array(mw); co=co@M[:3,:3].T+M[:3,3]
         pts.append(co[(co[:,2]>SH_BOT-0.03)&(co[:,2]<SH_TOP+0.03)])

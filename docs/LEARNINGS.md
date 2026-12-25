@@ -159,3 +159,10 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - `SC` is the drawing scale (1 = the 3200 px thumbnail figure).
 - Known weak spots: fists have no finger lines, no ear in the side view, the back is lit very evenly, waistband crumples when the hips twist.
 - `render.py`: the back view is now lit from the same screen side as the others.
+
+## Refined mix (Dec 24 2026): proportions fixed in the model, calmer cel planes
+- Use `stand_gold2.sh` / `pose_gold2.sh` + `mixink2.py` (they replace the first mix scripts). Back view: `LIGHT="-.80,-.02,.34" WO=.2 python3 mixink2.py s2_back out.png 180`, or it comes out nearly all lit.
+- Proportions live in the `FIX` line of those scripts: waist and hips `PROP` (.212, .165; measured waist +11%), `PECFLAT` lifts whatever hangs below the pec line, the abdominal part of the pec is hidden (it made the pointed corners), `ARMX` .30 at .24 builds the upper forearm (up to +36%). `meas.py` measures torso and forearm widths.
+- Shorts are fitted to every body point near the hips, so thick forearms must be excluded (fixed in `render.py`).
+- Fewer tones (5), large minimum patch size and long straight edges read as deliberate; many small tones read as blotches.
+- Thumbnail v48 = v47 with the same calmer shading (`build48.sh`), same drawing and layout.
