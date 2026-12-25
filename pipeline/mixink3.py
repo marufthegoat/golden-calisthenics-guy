@@ -67,9 +67,15 @@ if unk.any(): iy,ix=nearest(skin&~unk,1); G0=np.where(unk,G0[iy,ix],G0)
 bad=np.zeros((H,W),bool)
 for l in np.unique(G0[skin]):
     if l==0: continue
-    n_,l_,st_,_=cv2.connectedComponentsWithStats(((G0==l)&skin).astype(np.uint8)); lim=(260 if names[l][:2]=='to' else 5200)*SC*SC
+    n_,l_,st_,_=cv2.connectedComponentsWithStats(((G0==l)&skin).astype(np.uint8)); lim=(260 if names[l][:2]=='to' else 24000 if names[l][:4]=='trap' else 5200)*SC*SC
     bad|=np.isin(l_,[i for i in range(1,n_) if st_[i,4]<lim])
 if bad.any(): iy,ix=nearest(skin&~bad,1); G0=np.where(bad&skin,G0[iy,ix],G0)
+# where the two traps cross at the spine their tips swap sides: each side keeps its main piece, the rest goes to the nearest one
+tr=[gid[k] for k in('trapL','trapR')]; mt_=np.isin(G0,tr)&skin
+if all(((G0==l)&skin).sum()>9000*SC*SC for l in tr):
+    kp=np.zeros((H,W),bool)
+    for l in tr: n_,l_,st_,_=cv2.connectedComponentsWithStats(cv2.erode(((G0==l)&skin).astype(np.uint8),el(7*SC))); kp|=l_==(1+int(np.argmax(st_[1:,4])))
+    iy,ix=nearest(kp,1); G0=np.where(mt_&~kp,G0[iy,ix],G0)
 # smooth the map: each border becomes one calm curve
 labs=[l for l in np.unique(G0[skin]) if l and (G0[skin]==l).sum()>260*SC*SC]; sk=holes(cv2.morphologyEx(skin.astype(np.uint8),cv2.MORPH_CLOSE,el(4*SC))>0,int(6000*SC*SC)); best=np.zeros((H,W),np.float32); G=np.zeros((H,W),int)
 for l in labs:

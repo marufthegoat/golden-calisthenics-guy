@@ -202,6 +202,7 @@ for ob in list(bpy.data.objects):
             dm.strength=INFLATE*_f/_ws; dm.vertex_group='oblw'
 
         if 'sternocleido' in _nm: _f=globals().get('SCMF',_f)
+        if 'ascending part' in _nm and 'trapezius' in _nm and globals().get('TRAPLOW'): _f=TRAPLOW      # lower traps must stay on top of the lats
         dm.strength=INFLATE*_f/_ws
         if globals().get('ARMX') and globals().get('HANDS3D'):
             _M=np.array(ob.matrix_world); _c=np.empty(len(ob.data.vertices)*3); ob.data.vertices.foreach_get('co',_c); _W=_c.reshape(-1,3)@_M[:3,:3].T+_M[:3,3]
