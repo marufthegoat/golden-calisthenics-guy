@@ -151,3 +151,11 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Keep long overlap contours (arm over back, chin over neck); drop short ones, they read as floating streaks.
 - Muscle cutaway: one opening with the arm outline as its edge. Separate tapering strips looked like claws.
 - `bash run9.sh 1` renders the still; `CUT=1 python3 ink9.py cut 1` adds the cutaway. The animation still uses ink8.py.
+
+## The "mix" look on the whole gold model (Dec 24 2026, user's chosen style)
+- `mixink.py` turns any render of the gold model into the look of thumbnail v47, with nothing placed by hand. It needs the three passes `render.py` writes (toon, `_id`, `_n`).
+- Standing: `bash stand_gold.sh front|34|side|back`, then `python3 mixink.py st_front out.png 0` (angle 0/35/90/180). Posed: `bash pose_gold.sh name P2 "{'az':30,'el':4,'lens':50}"`, then `SC=.6 python3 mixink.py name out.png 30`. About 1 min render + 1 min ink per picture.
+- How: muscle ids are merged into the ~30 shapes an artist would draw and their map is blurred per group, so each border is one calm curve. Line weight follows how sharply the surface turns across the border; dark creases swell into black wedges. Shading = 45% old painted tones + 55% light from the smoothed surface, cut into 7 flat tones inside each muscle.
+- `SC` is the drawing scale (1 = the 3200 px thumbnail figure).
+- Known weak spots: fists have no finger lines, no ear in the side view, the back is lit very evenly, waistband crumples when the hips twist.
+- `render.py`: the back view is now lit from the same screen side as the others.

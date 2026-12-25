@@ -1,0 +1,169 @@
+# The "mix" look for any view or pose of the gold model. python3 mixink.py base out.png [az_degrees]
+# reads base.png (old painted shading), base_id.png + base_ids.json (muscle ids), base_n.png (surface direction)
+import sys,os,json,math,cv2,numpy as np,cairocffi as cairo
+from skimage.measure import find_contours
+base,out=sys.argv[1],sys.argv[2]; AZ=math.radians(float(sys.argv[3]) if len(sys.argv)>3 else 0); SC=float(os.environ.get('SC','.62'))     # SC: drawing scale, 1 = the thumbnail
+src=cv2.imread(base+'.png'); H,W=src.shape[:2]; idm=cv2.imread(base+'_id.png').astype(int); ids=json.load(open(base+'_ids.json')); nr=cv2.imread(base+'_n.png').astype(np.float32)[...,::-1]/255*2-1
+idx=np.round((idm[...,2]-4)/8).astype(int)+32*np.round((idm[...,1]-4)/8).astype(int)+1024*np.round((np.maximum(idm[...,0],4)-4)/8).astype(int); idx[idm.sum(2)<8]=0; idx[(idx<0)|(idx>len(ids))]=0
+nm=['']+[str(n) for n in ids]; low=[n.lower() for n in nm]
+PAL=dict(bg='#f4efe6',ink='#100a06',eye='#ffffff',hi='#fff0a0',hair3='#3a4152'); TON=[(-9,'#6a3d08'),(.42,'#8c560b'),(.95,'#b5770f'),(1.42,'#d0961c'),(1.80,'#e9b028'),(2.42,'#f3c843'),(2.95,'#fbdc6c')]
+rgb=lambda h:tuple(int(h[i:i+2],16)/255 for i in(1,3,5)); g=lambda a,s:cv2.GaussianBlur(a.astype(np.float32),(0,0),max(s,.3)); el=lambda r:cv2.getStructuringElement(2,(2*max(1,int(round(r)))+1,)*2); grow=lambda m,r:cv2.dilate(m.astype(np.uint8),el(r))>0
+S=cairo.ImageSurface(cairo.FORMAT_RGB24,W,H); c=cairo.Context(S); c.set_source_rgb(*rgb(PAL['bg'])); c.paint(); c.set_fill_rule(1)
+def resamp(q,st,closed):
+    if closed: q=np.r_[q,q[:1]]
+    d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; n=max(8,int(d[-1]/st)); u=np.linspace(0,d[-1],n,endpoint=not closed); return np.stack([np.interp(u,d,q[:,k]) for k in(0,1)],1)
+def smooth(q,s,closed=True,st=2.):
+    n=len(q); k=min(int(3*s/st),n//2-1)
+    if k<1: return q
+    x=np.arange(-k,k+1)*st; w=np.exp(-x*x/2/s/s); w/=w.sum(); p=np.r_[q[-k:],q,q[:k]] if closed else np.r_[2*q[0]-q[k:0:-1],q,2*q[-1]-q[-2:-k-2:-1]]; return np.stack([np.convolve(p[:,i],w,'valid') for i in(0,1)],1)
+def cont(m,pre,sig,amin=400,eps=0):
+    f=np.pad(g(m,pre),2); o=[]
+    for q in find_contours(f,.5):
+        q=q[:,::-1][:-1]-2
+        if len(q)<9 or .5*abs(np.dot(q[:,0],np.roll(q[:,1],1))-np.dot(q[:,1],np.roll(q[:,0],1)))<amin: continue
+        q=resamp(q,2.,True)
+        if eps: q=resamp(cv2.approxPolyDP(q.astype(np.float32).reshape(-1,1,2),eps,True)[:,0].astype(float),2.,True)
+        o.append(smooth(q,sig) if sig else q)
+    return o
+def holes(m,a): n,l,st,_=cv2.connectedComponentsWithStats((~m).astype(np.uint8)); return m|np.isin(l,[i for i in range(1,n) if st[i,4]<a])
+def path(Q):
+    for q in Q: c.move_to(*(q[0]+.5)); [c.line_to(*(p+.5)) for p in q[1:]]; c.close_path()
+def fill(Q,k): path(Q); c.set_source_rgb(*rgb(PAL.get(k,k))); c.fill()
+def edge(Q,w,j=1): path(Q); c.set_source_rgb(*rgb(PAL['ink'])); c.set_line_width(w); c.set_line_join(j); c.stroke()
+def clip(Q): c.save(); path(Q); c.clip()
+keep=[]
+def nearest(m,r):                                              # index of the closest pixel of m, for running colours under the new lines
+    e=cv2.erode(m.astype(np.uint8),np.ones((r,r),np.uint8)); e=e if e.any() else m.astype(np.uint8); _,L=cv2.distanceTransformWithLabels(1-e,2,5,labelType=cv2.DIST_LABEL_PIXEL); iy,ix=np.where(e>0); lut=np.zeros(L.max()+1,np.int64); lut[L[iy,ix]]=np.arange(len(iy)); k=lut[L]; return iy[k],ix[k]
+def paint(Q,m):
+    iy,ix=nearest(m,3); b=np.dstack([src[iy,ix],np.full((H,W),255,np.uint8)]); buf=bytearray(b.tobytes()); keep.append(buf); clip(Q); c.set_source_surface(cairo.ImageSurface.create_for_data(buf,cairo.FORMAT_RGB24,W,H,W*4)); c.paint(); c.restore()
+def tips(v,wmax,ext):
+    v=v.copy(); cx=np.sign(np.dot(v[:,0],np.roll(v[:,1],-1))-np.dot(v[:,1],np.roll(v[:,0],-1))); i=0
+    while i<len(v)-1 and len(v)>8:
+        n=len(v); a,b,p,q=v[i],v[i+1],v[i-1],v[(i+2)%n]; w=np.linalg.norm(b-a); d1,d2=a-p,b-q; l1,l2=np.linalg.norm(d1),np.linalg.norm(d2)
+        if w<wmax and min(l1,l2)>w*.8:
+            d1/=l1; d2/=l2; e=b-a
+            if d1@d2>.3 and (d1[0]*e[1]-d1[1]*e[0])*cx>0 and (e[0]*-d2[1]+e[1]*d2[0])*cx>0: m=d1+d2; v[i]=(a+b)/2+m/np.linalg.norm(m)*(w*.7+ext); v=np.delete(v,i+1,0); continue
+        i+=1
+    return v
+# ---- muscle groups: only the shapes an artist would draw
+RULE=[('hair',['hair']),('eye',['eyel','eyer']),('shorts',['shorts','waistband']),('head',['headmerged','external ear']),('hand',['handmerged']),('neck',['sternocleido','neckfill','scalen','platysma','hyoid','thyroid','longus colli','splenius','levator scap','semispinalis']),
+ ('delt',['deltoid']),('pec',['pectoralis','clavicle','sternum','manubrium']),('trap',['trapezius']),('back',['infraspinatus','teres','supraspinatus','scapula','rhomboid']),('lat',['latissimus','erector','thoracolumbar','longissimus','iliocostalis','spinalis']),('serr',['serratus']),
+ ('ham',['biceps femoris','semitend','semimembran']),('bic',['biceps brachii','brachialis','coracobrach']),('tri',['triceps','anconeus']),('fore',['brachioradialis','extensor carpi radialis']),('forx',['extensor carpi','extensor digitorum of','extensor digiti','abductor pollicis longus','extensor pollicis','ulna','supinator']),('fflx',['flexor carpi','palmaris','flexor digitorum superf','flexor digitorum prof','pronator','radius','flexor pollicis']),
+ ('abs',['rectus abdominis','linea alba','rectus sheath','pyramidalis','oblique front']),('obl',['oblique','transvers']),('glut',['gluteus','tensor','iliotib']),('rf',['rectus femoris','quadriceps','patell']),('vl',['vastus lat','vastus interm']),('vm',['vastus med']),('add',['adductor','gracilis','sartorius','pectineus','iliopsoas']),
+ ('calf',['gastrocnemius','calcaneal tendon','plantaris']),('sol',['soleus','fibularis','fibula','peroneus']),('tib',['tibialis','tibia','extensor hallucis longus','extensor digitorum longus']),('toa',['big toe']),('tob',['second toe']),('toc',['third toe']),('tod',['fourth toe']),('toe',['little toe']),('foot',['foot','toe','calcane','talus','navicular','cuneiform','cuboid','metatars','hallucis','digitorum brevis','plantar','malleol'])]
+names=['none']+[r[0]+s for r in RULE for s in('L','R')]; gid={n:i for i,n in enumerate(names)}; lutg=np.zeros(len(nm),int)
+for i in range(1,len(nm)):
+    n=low[i]; s='R' if ('right' in n or nm[i].endswith('R')) else 'L'
+    TO=next((r for k,r in(('big toe','toa'),('second toe','tob'),('third toe','toc'),('fourth toe','tod'),('little toe','toe')) if k in n),None)
+    if TO: r=TO
+    elif any(k in n for k in('of left foot','of right foot')): r='foot'
+    else: r=next((r for r,K in RULE if any(k in n for k in K)),None)
+    if r in('hair','eye','shorts','head','neck','trap') : s='L'
+    lutg[i]=gid[r+s] if r else 0
+G0=lutg[idx]; fg=idx>0; hair=G0==gid['hairL']; eye=G0==gid['eyeL']; shorts=G0==gid['shortsL']; skin=fg&~hair&~shorts
+unk=skin&((G0==0)|eye); 
+if unk.any(): iy,ix=nearest(skin&~unk,1); G0=np.where(unk,G0[iy,ix],G0)
+# scraps of a muscle that peek out between others are given to whatever surrounds them
+bad=np.zeros((H,W),bool)
+for l in np.unique(G0[skin]):
+    if l==0: continue
+    n_,l_,st_,_=cv2.connectedComponentsWithStats(((G0==l)&skin).astype(np.uint8)); lim=(260 if names[l][:2]=='to' else 5200)*SC*SC
+    bad|=np.isin(l_,[i for i in range(1,n_) if st_[i,4]<lim])
+if bad.any(): iy,ix=nearest(skin&~bad,1); G0=np.where(bad&skin,G0[iy,ix],G0)
+# smooth the map: each border becomes one calm curve
+labs=[l for l in np.unique(G0[skin]) if l and (G0[skin]==l).sum()>260*SC*SC]; sk=holes(cv2.morphologyEx(skin.astype(np.uint8),cv2.MORPH_CLOSE,el(4*SC))>0,int(6000*SC*SC)); best=np.zeros((H,W),np.float32); G=np.zeros((H,W),int)
+for l in labs:
+    r=names[l][:-1]; b=g((G0==l)&skin,(5 if r[:2]=='to' else 9 if r in('hand','head','foot') else 17)*SC); w=b>best; best[w]=b[w]; G[w]=l
+G=np.where(grow(sk,10*SC),G,0)
+# ---- light levels: old painting + clean planes from the smoothed form
+Ld=np.array([-.45,-.55,.70]); ca,sa=math.cos(AZ),math.sin(AZ); Ld=np.array([Ld[0]*ca-Ld[1]*sa,Ld[0]*sa+Ld[1]*ca,Ld[2]]); Ld/=np.linalg.norm(Ld)
+nrm=nr/np.maximum(np.linalg.norm(nr,axis=2,keepdims=True),1e-3); NS=np.zeros((H,W,3),np.float32); NF=np.zeros((H,W,3),np.float32)
+for l in labs:
+    m=(G==l)&skin; w1=np.maximum(g(m,20*SC),1e-4); w2=np.maximum(g(m,8*SC),1e-4); r=G==l
+    a1=np.dstack([g(np.where(m,nrm[...,k],0),20*SC)/w1 for k in range(3)]); a2=np.dstack([g(np.where(m,nrm[...,k],0),8*SC)/w2 for k in range(3)]); NS[r]=a1[r]; NF[r]=a2[r]
+NS/=np.maximum(np.linalg.norm(NS,axis=2,keepdims=True),1e-3); dl=NS@Ld
+P_=np.interp(dl,[-.10,.12,.34,.56,.80,.93],[0,.35,1.0,1.9,2.5,3.2]).astype(np.float32)
+lum=src.astype(np.float32).mean(2); iy,ix=nearest(skin&~eye,3); OL=np.interp(lum[iy,ix],[68,106,146,185,215],[0,1,2,3,3.4]).astype(np.float32); k=int(31*SC)|1; OL=g(cv2.medianBlur(np.clip(OL*50,0,255).astype(np.uint8),k),3*SC)/50
+WO=float(os.environ.get('WO','.45')); calm=np.isin(G,[gid['absL'],gid['absR'],gid['serrL'],gid['serrR']]); OL=np.where(calm,g(OL,11*SC),OL); MX=WO*OL+(1-WO)*P_
+# ---- props first, then skin
+OUT,MED,INN=11*SC,8.5*SC,6.2*SC
+SQ=cont(holes(shorts,int(4000*SC*SC)),3*SC,9*SC,int(3000*SC*SC)); SK=cont(sk,3*SC,8*SC,int(700*SC*SC))
+for q in(SQ,): edge(q,OUT)
+for k_ in(3,6): c.save(); c.translate(k_*.7*SC,k_*SC); edge(SK,OUT); c.restore()
+fill(SK,TON[0][1]); clip(SK); rg_=grow(sk,8)
+for t,kk in TON[1:]: fill(cont((MX>t)&rg_,3*SC,3*SC,int(1300*SC*SC),2.2*SC),kk)      # first over the whole body so no seam can show through
+for l in labs:                                                 # each muscle is shaded inside its own border, so the planes end exactly on the lines
+    m=(G==l)&rg_; Q=cont(m,1.2,2*SC,60); clip(Q)
+    X_=np.where(m,MX,g(np.where(m,MX,0),5*SC)/np.maximum(g(m,5*SC),1e-3))
+    for t,kk in TON[1:]:
+        f=(X_>t)&grow(m,6); fill(cont(f,3.2*SC,3*SC,int(1000*SC*SC),2.2*SC),kk)
+    c.restore()
+skr=np.zeros((H,W),np.uint8); [cv2.fillPoly(skr,[np.round(q).astype(np.int32)],1) for q in SK]; fgr=grow(fg&~skin,3)
+rim=(skr>0)&~(cv2.warpAffine(skr,np.float32([[1,0,-16*SC],[0,1,12*SC]]),(W,H))>0)&grow(~(fg|(skr>0)),30*SC)&~fgr&~np.isin(G,[gid[k] for k in names if k[:-1] in('foot','hand') and k in gid]); fill(cont(rim,2.2*SC,4*SC,int(1500*SC*SC),3*SC),'hi')
+# ---- lines: one per border, weight follows the depth of the crease
+def crease(p,t):                                               # how sharply the surface turns across the line
+    n=np.array([-t[1],t[0]]); a,b=[p+s*n*9*SC for s in(1,-1)]; f=lambda q:NF[int(np.clip(q[1],0,H-1)),int(np.clip(q[0],0,W-1))]; return np.linalg.norm(f(a)-f(b))
+def stroke(q,ww):
+    T=np.gradient(q,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; M=np.stack([-T[:,1],T[:,0]],1)*ww[:,None]/2; L=np.r_[q+M,(q-M)[::-1]]+.5; c.set_source_rgb(*rgb(PAL['ink'])); c.set_fill_rule(0); c.move_to(*L[0]); [c.line_to(*p) for p in L[1:]]; c.close_path(); c.fill(); c.set_fill_rule(1)
+def runs(a,b):                                                 # border between two groups as ordered curves
+    o=[]
+    for q in find_contours(np.pad(g(G==a,1.0),2),.5):
+        q=q[:,::-1]-2; X=np.clip(np.round(q).astype(int),0,[W-1,H-1]); on=grow(G==b,2.5)[X[:,1],X[:,0]]&(skr[X[:,1],X[:,0]]>0)
+        if not on.any(): continue
+        if on.all(): o.append(q); continue
+        s=np.argmin(on); on=np.roll(on,-s); q=np.roll(q,-s,0); d=np.diff(np.r_[0,on.astype(int),0]); o+=[q[i:j] for i,j in zip(np.where(d==1)[0],np.where(d==-1)[0])]
+    return [q for q in o if np.linalg.norm(np.diff(q,axis=0),axis=1).sum()>(22 if names[a][:2]=='to' else 55)*SC]
+def taper(q,w,a=.35,b=.5):
+    q=smooth(resamp(np.array(q,float),2.,False),7*SC,False); t=np.linspace(0,1,len(q)); stroke(q,w*np.minimum(np.clip(t/a,0,1),np.clip((1-t)/b,0,1))**.7+.4*SC)
+# cuts between the abs: where the surface stops facing down and starts facing up again, followed from the centre line outwards
+for sd in('L','R'):
+    m=(G==gid['abs'+sd])&skin
+    if m.sum()<26000*SC*SC: continue
+    nz=g(np.where(m,nrm[...,2],0),8*SC)/np.maximum(g(m,8*SC),1e-3); v=g(cv2.Sobel(nz,cv2.CV_32F,0,1,ksize=5)/128*100*SC,5*SC); ys,xs=np.where(m); y0,y1=ys.min(),ys.max(); o=G==gid['abs'+('R' if sd=='L' else 'L')]
+    span=[(np.where(m[y])[0].min(),np.where(m[y])[0].max()) if m[y].any() else (0,0) for y in range(y0,y1+1)]; sp=np.array([b_-a_ for a_,b_ in span]); 
+    prof=np.array([v[y,a_+(b_-a_)//5:b_-(b_-a_)//5].mean() if b_-a_>40*SC else -1 for y,(a_,b_) in zip(range(y0,y1+1),span)]); prof=np.convolve(prof,np.ones(9)/9,'same'); used=[]
+    for i in np.argsort(-prof):
+        if prof[i]<.10 or len(used)>=4: break
+        if any(abs(i-j)<95*SC for j in used) or not 70*SC<i<len(prof)-60*SC or sp[i]<70*SC: continue
+        used.append(i); y=y0+i; a_,b_=span[i]; cx=np.where(o)[1].mean() if o.any() else (a_ if sd=='L' else b_); near,far=(a_,b_) if abs(cx-a_)<abs(cx-b_) else (b_,a_); xs_=np.linspace(near+(far-near)*.05,near+(far-near)*.80,24); yy=[]; yc=float(y)
+        for x in xs_: lo=int(max(yc-7*SC,0)); col=v[lo:int(yc+7*SC)+1,int(x)]; yc=.6*yc+.4*(lo+int(np.argmax(col))); yy.append(yc)
+        taper(np.stack([xs_,yy],1),INN*(1.35 if prof[i]>.25 else 1.),.12,.75)
+# toes: short cuts between neighbouring toe tips, running back into the foot
+for sd in('left','right'):
+    tp=[]
+    for tn in('big','second','third','fourth','little'):
+        mm=np.isin(idx,[i for i,n in enumerate(low) if 'phalanx' in n and sd+' '+tn+' toe' in n])
+        if mm.sum()>90*SC*SC: y_,x_=np.where(mm); tp.append((x_.mean(),y_.mean()))
+    mt=np.isin(idx,[i for i,n in enumerate(low) if sd in n and ('metatarsal' in n or 'cuneiform' in n)])
+    if len(tp)<3 or mt.sum()<200*SC*SC: continue
+    y_,x_=np.where(mt); mc=np.array([x_.mean(),y_.mean()]); tp=np.array(tp); d=mc-tp.mean(0); d/=np.linalg.norm(d)+1e-6
+    for p_,q_ in zip(tp,tp[1:]):
+        if np.linalg.norm(p_-q_)<9*SC: continue
+        m_=(p_+q_)/2; taper([m_-d*26*SC,m_,m_+d*26*SC],INN*.95,.05,.8)
+adj=set()
+for dy,dx in((0,3),(3,0)):
+    a,b=G[:H-dy,:W-dx],G[dy:,dx:]; m=(a!=b)&(a>0)&(b>0); adj|={tuple(sorted(p)) for p in np.unique(np.stack([a[m],b[m]],1),axis=0).tolist()}
+FINE={'fore','forx','fflx','foot','sol','tib','calf','add','vm','vl','rf','ham','glut','back'}
+for a,b in sorted(adj):
+    ra,rb=names[a][:-1],names[b][:-1]
+    if 'foot' in(ra,rb) and not(ra[:2]=='to' or rb[:2]=='to'): continue
+    if (ra[:2]=='to')!=(rb[:2]=='to'): continue
+    toe=ra[:2]=='to'
+    for q in runs(a,b):
+        q=resamp(q,2.,False); q=resamp(cv2.approxPolyDP(q.astype(np.float32).reshape(-1,1,2),2.6*SC,False)[:,0].astype(float),2.,False); q=smooth(q,13*SC,False); n=len(q)
+        if n<14: continue
+        T=np.gradient(q,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; s=np.array([crease(p,t) for p,t in zip(q,T)]); k=max(3,int(26*SC)); s=np.convolve(np.pad(s,k,mode='edge'),np.ones(2*k+1)/(2*k+1),'valid'); X=np.clip(np.round(q).astype(int),0,[W-1,H-1]); dark=np.clip(1.15-MX[X[:,1],X[:,0]],0,1); dark=np.convolve(np.pad(dark,k,mode='edge'),np.ones(2*k+1)/(2*k+1),'valid')
+        w=MED if not({ra,rb}&FINE) else INN; t=np.linspace(0,1,n); st_=np.clip((s-.16)/.34,0,1); ww=w*(st_**.7)*(1+1.5*dark*(st_>.5)) if not toe else np.full(n,INN*.8); end=np.minimum(np.clip(np.minimum(t,1-t)*n*2/(34*SC),0,1)**.8+.25,1); ww*=end; ww[ww<w*.16]=0
+        on=ww>0; d=np.diff(np.r_[0,on.astype(int),0])
+        for i,j in zip(np.where(d==1)[0],np.where(d==-1)[0]):
+            if (j-i)*2>(18 if toe else 60)*SC: stroke(q[i:j],ww[i:j])
+c.restore(); edge(SK,OUT)
+fill(SQ,'#15171d'); clip(SQ); sl=g(lum,9*SC); sn=np.dstack([g(np.where(shorts,nrm[...,k],0),26*SC) for k in range(3)]); sn/=np.maximum(np.linalg.norm(sn,axis=2,keepdims=True),1e-3); fill(cont(shorts&(sn@Ld<.20),6*SC,10*SC,int(9000*SC*SC),5*SC),'#0a0b0e'); fill(cont(np.isin(idx,[i for i,n in enumerate(low) if 'waistband' in n]),2*SC,4*SC,900),'#24272f'); c.restore(); edge(SQ,OUT*.9); bd=np.isin(idx,[i for i,n in enumerate(low) if 'waistband' in n]); clip(SQ); [edge(cont(bd,2*SC,6*SC,int(2000*SC*SC)),INN)]; c.restore()
+# ---- eyes, then hair over them
+if eye.any():
+    E=cont(eye,.8,0,30,1.2); 
+    for q in E: x,y=q.mean(0); R=46*SC; rg=cairo.RadialGradient(x,y,4,x,y,R); rg.add_color_stop_rgba(0,1,1,1,.5); rg.add_color_stop_rgba(1,1,1,1,0); clip(SK); c.arc(x,y,R,0,7); c.set_source(rg); c.fill(); c.restore()
+    edge(E,2.6*SC); fill(E,'eye')
+hm=holes(cv2.morphologyEx(hair.astype(np.uint8),cv2.MORPH_OPEN,el(1.5))>0,int(2600*SC*SC)); HQ=[tips(cv2.approxPolyDP(q.astype(np.float32).reshape(-1,1,2),3.6*SC,True)[:,0].astype(float),26*SC,7*SC) for q in cont(hm,.8,0,int(900*SC*SC))]
+paint(HQ,hair); clip(HQ); c.push_group(); hl=g(np.where(hair,lum,0),2*SC)/np.maximum(g(hair,2*SC),1e-3); fill(cont((hl>31)&hair,1.6*SC,2*SC,int(500*SC*SC),1.5*SC),'hair3'); c.pop_group_to_source(); c.paint_with_alpha(.6); c.restore(); edge(HQ,MED*.95,0)
+S.flush(); im=np.frombuffer(bytes(S.get_data()),np.uint8).reshape(H,W,4)[...,:3]; cv2.imwrite(out,im); print(out,'groups',len(labs),'borders',len(adj))

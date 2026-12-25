@@ -17,7 +17,7 @@ def toon(name,cols,interp='CONSTANT'):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
     o=nt.nodes.new('ShaderNodeOutputMaterial'); em=nt.nodes.new('ShaderNodeEmission')
     g=nt.nodes.new('ShaderNodeNewGeometry'); dp=nt.nodes.new('ShaderNodeVectorMath'); dp.operation='DOT_PRODUCT'
-    dp.inputs[1].default_value=mathutils.Vector(rotL((-0.45,0.55 if VIEW=='back' else -0.55,0.70))).normalized()  # light from upper-left-front (Z up after import)
+    dp.inputs[1].default_value=mathutils.Vector(rotL((0.45 if VIEW=='back' else -0.45,0.55 if VIEW=='back' else -0.55,0.70))).normalized()  # light from upper-left-front (Z up after import)
     cr=nt.nodes.new('ShaderNodeValToRGB'); r=cr.color_ramp; r.interpolation=interp
     POS=globals().get('RAMPPOS') if len(cols)>4 else None
     if POS:
