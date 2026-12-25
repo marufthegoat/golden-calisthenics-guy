@@ -177,3 +177,10 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - `stand_gold3.sh` / `pose_gold3.sh` (same as the *2 scripts plus less muscle padding: `UPPER` 2.9 to .95, `PECF` 2.0 to .65, `LEGF` 1.0 to .40, `INFLATE` .0095 to .0086, forearm `ARMX` .30 to .16). Skeleton, height and waist are unchanged. Ink with `mixink3.py`.
 - UPPER .5 / PECF .35 went too far: arms look thin. UPPER 1.55 is hardly visible.
 - With less padding the lower traps sink under the lats and the back loses its V: `TRAPLOW=2.7` keeps them on top. Their tips also swap sides at the spine; `mixink3.py` now keeps each side's main piece.
+
+## Abs and butt pass (Dec 24)
+- Abs read as flat when they are drawn with lines. `mixink4.py` keeps only the centre line and shades each ab as a rounded pad (light upper left, dark lower right).
+- `GLUTE=(-0.03,0.90,0.13)` stops the butt bulging. In the side view the shorts hang straight from seat to hem.
+- `TRAPLOW=2.7` is for the BACK view only. In side, 3/4 and posed views it makes an upper back hump.
+- Forearm lines that hook back at the elbow are trimmed.
+- Still weak: fists without fingers, crumpled waistband in twisted poses, no ear in side view, not tested in motion. The side view shorts fix is drawn per picture (camera 57 to 120 degrees), so it may pop in a turning shot.
