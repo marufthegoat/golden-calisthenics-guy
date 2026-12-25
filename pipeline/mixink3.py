@@ -154,7 +154,7 @@ for a,b in sorted(adj):
         q=resamp(q,2.,False); q=resamp(cv2.approxPolyDP(q.astype(np.float32).reshape(-1,1,2),4.*SC,False)[:,0].astype(float),2.,False); q=smooth(q,17*SC,False); n=len(q)
         if n<14: continue
         T=np.gradient(q,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; s=np.array([crease(p,t) for p,t in zip(q,T)]); k=max(3,int(26*SC)); s=np.convolve(np.pad(s,k,mode='edge'),np.ones(2*k+1)/(2*k+1),'valid'); X=np.clip(np.round(q).astype(int),0,[W-1,H-1]); dark=np.clip(1.15-MX[X[:,1],X[:,0]],0,1); dark=np.convolve(np.pad(dark,k,mode='edge'),np.ones(2*k+1)/(2*k+1),'valid')
-        w=MED if not({ra,rb}&FINE) else INN; t=np.linspace(0,1,n); st_=np.clip((s-.10)/.30,0,1); ww=(w*(.80+.20*st_))*(1 if s.mean()>(.26 if w==INN else .16) else 0) if not toe else np.full(n,INN*.8); end=np.minimum(np.clip(np.minimum(t,1-t)*n*2/(34*SC),0,1)**.8+.45,1); ww*=end; ww[ww<w*.16]=0
+        w=MED if not({ra,rb}&FINE) else INN; t=np.linspace(0,1,n); st_=np.clip((s-.10)/.30,0,1); ww=(w*(.80+.20*st_))*(1 if s.mean()>(.26 if w==INN else .16) or 'trap' in(ra,rb) else 0) if not toe else np.full(n,INN*.8); end=np.minimum(np.clip(np.minimum(t,1-t)*n*2/(34*SC),0,1)**.8+.45,1); ww*=end; ww[ww<w*.16]=0
         on=ww>0; d=np.diff(np.r_[0,on.astype(int),0])
         for i,j in zip(np.where(d==1)[0],np.where(d==-1)[0]):
             if (j-i)*2>(18 if toe else 85)*SC: stroke(q[i:j],ww[i:j])
