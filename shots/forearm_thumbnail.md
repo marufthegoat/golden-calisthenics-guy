@@ -45,7 +45,8 @@ Other versions as built:
   2. `CL=0.0034 python3 real.py eg.blend R_eg.png 1920 1080 48` and `SWEAT=0 python3 real.py er.blend R_er.png 1920 1080 48` (about 5 min each on 2 cores): Cycles, physically based skin/muscle, fused skin, veins from `veins.json` (paths in a 960x540 frame), 3D sweat beads. The saved `R_er.png` predates the last small lighting changes.
   3. Make a blank source and the background + text with `layout.py` (`"bg":"blue"`, v41 text settings) as `/tmp/bgtext.png`, then `python3 compose_real.py base42.png` (run next to the R_*, er_* files in `renders/base/`).
   4. `LFS=62 python3 tagarrow.py base42.png Thumbnail_v42.png 244 651 "20 MUSCLES" 391 634 570 700 742 626`
-- **v43 (awaiting approval):** v41's exact pose, camera and layout, redrawn as clean vectors in peach-tan with no sweat. Run next to v41's files:
+- **v44 (awaiting approval):** v43 with only the skin shading rebuilt: darker core shadows, sparse black wedges, flat rim highlight. `planes44.py` holds every plane as a hand-placed polygon; `build44.sh` rebuilds it. Lines, cutaway, hair, props and text are pixel-identical to v43. Watch the jaw: a black wedge on the face side reads as a grinning mouth, so keep it on the neck side.
+- **v43:** v41's exact pose, camera and layout, redrawn as clean vectors in peach-tan with no sweat. Run next to v41's files:
   1. `MARKS=1 python3 redraw41.py c1m.png c1a.png` (outline traced from the `dg_id` mask, muscle lines and shadow planes hand-placed, forearm from `dr_E`; prints the overlap with the original outline: 0.995 without `MARKS`)
   2. `layout.py` / `tagarrow.py` with v41's settings, `src` = c1m.png, `alpha` = c1a.png.
   The user prefers this old pose and silhouette over the v7/v8 model for the thumbnail.
