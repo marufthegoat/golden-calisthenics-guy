@@ -197,3 +197,11 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Abs softened with `ABK=.60`, side abs with `OBL=.75`.
 - Model: `UPPER=1.10`, `DELTF=0.18` (no ball shoulders), `TRAPF=0.30`, `LATF=0.35` (no step on the upper back), `TRAPLOW=1.1` on the back view only.
 - Draw one full size view at a time. Two at once can run out of memory.
+
+## Fuller build, fitted shorts, no straps (Dec 25)
+- Current files: `mixink7.py`, `stand_gold5.sh`, `pose_gold5.sh`.
+- No lines between the neck and the chest: neckline plus shoulder lines read as tank top straps. The shoulder/chest line is only drawn by the armpit.
+- Build: `UPPER=2.30 PECF=1.40 DELTF=1.15 TRAPF=1.05 LATF=1.50 LEGF=1.35 ARMX=(0.34,...)`, waist a little wider. The previous build (1.10 / 0.65 / 0.40 legs) looked malnourished.
+- Shorts were measured around hidden hip tissue. `SHORTS=dict(fit=1,...)` fits them to the visible body.
+- Abs: narrower blocks, `ABK=.62`, `OBL=.60`.
+- Still weak: small step on the upper back in the side view (`LATF` against `TRAPF`), one finger touching the shorts in the 3/4 view, fists without fingers.

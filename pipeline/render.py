@@ -926,15 +926,21 @@ if globals().get('SHORTS',False):
     for ob in [o for o in bpy.data.objects if o.type=='MESH' and not o.hide_render]:
         nm=str(ob.get('name',ob.name))
         if nm.startswith('Hair') or nm.startswith('HandMerged'): continue
+        _cut=SP.get('fit') and any(k in nm.lower() for k in SP.get('trimp',['iliotibial','tensor fasciae']))      # cut away under the cloth, so only measured below the cut
         mw=ob.matrix_world; P=[mw@mathutils.Vector(c) for c in ob.bound_box]
         if max(p.z for p in P)<SH_BOT-0.02 or min(p.z for p in P)>SH_TOP+0.02: continue
         if abs(sum(p.x for p in P)/8)>0.195: continue
         if globals().get('ARMX') and 'ARMK' in globals() and any(k in nm.lower() for k in ARMK) and abs(sum(p.x for p in P)/8)>0.155: continue   # forearms hang beside the hips
         ev=ob.evaluated_get(dgs); me=ev.to_mesh(); co=np.empty(len(me.vertices)*3); me.vertices.foreach_get('co',co); ev.to_mesh_clear()
         co=co.reshape(-1,3); M=np.array(mw); co=co@M[:3,:3].T+M[:3,3]
-        pts.append(co[(co[:,2]>SH_BOT-0.03)&(co[:,2]<SH_TOP+0.03)])
+        if globals().get('DBGS'):
+            for z_ in (0.86,0.90,0.94,0.96,0.975,0.99,1.0):
+                q_=co[(np.abs(co[:,2]-z_)<0.008)]
+                if len(q_) and np.abs(q_[:,0]).max()>0.10: print('W',z_,round(float(np.abs(q_[:,0]).max()),3),nm)
+        pts.append(co[(co[:,2]>SH_BOT-0.03)&(co[:,2]<(SH_BOT+SP.get('lift',0.045)+0.03 if _cut else SH_TOP+0.03))])
     pts=np.vstack(pts)
     N=96
+    if globals().get('DBGS'): raise SystemExit
     def tube(sel,z0,z1,off=None,flare=0.0,fz=None,inner=0):
         off=OFF if off is None else off
         zs=np.arange(z0,z1+1e-6,0.005); P=pts[sel]
@@ -951,7 +957,7 @@ if globals().get('SHORTS',False):
                 k=np.where(r>0)[0]; r=np.interp(np.arange(N),k,r[k],period=N)
             R.append(r)
         R=np.array(R)
-        R=maximum_filter1d(R,7,axis=1,mode='wrap'); R=maximum_filter1d(R,5,axis=0,mode='nearest')
+        R=maximum_filter1d(R,3 if SP.get('fit') else 7,axis=1,mode='wrap'); R=maximum_filter1d(R,3 if SP.get('fit') else 5,axis=0,mode='nearest')
         R=gaussian_filter(R,(2,3),mode=('nearest','wrap'))+off
         if flare and fz is not None:
             R=R+flare*np.clip((fz-zs)/(fz-z0),0,1)[:,None]**1.5
@@ -978,7 +984,7 @@ if globals().get('SHORTS',False):
     mk('ShortsHip',*tube(allsel,ZC+SP.get('hipb',0.0),SH_TOP))
     mk('ShortsLegR',*tube((pts[:,0]<0)&(pts[:,2]<ZC+SP.get('legtop',0.09)+0.03),SH_BOT,ZC+SP.get('legtop',0.09),flare=FL,fz=ZC-0.01,inner=-1))
     mk('ShortsLegL',*tube((pts[:,0]>0)&(pts[:,2]<ZC+SP.get('legtop',0.09)+0.03),SH_BOT,ZC+SP.get('legtop',0.09),flare=FL,fz=ZC-0.01,inner=1))
-    _wb=mk('Waistband',*tube(allsel,SH_TOP-0.026,SH_TOP+0.004,off=OFF+0.004))
+    _wb=mk('Waistband',*tube(allsel,SH_TOP-0.026,SH_TOP+0.004,off=OFF+SP.get('wbo',0.004)))
     globals()['RIM']=None; _wbm=toon('waistband',SP.get('wbcols',['#121317','#1c1d23','#1c1d23','#272931'])); globals()['RIM']=_rim
     _wb.data.materials[0]=_wbm
     import bmesh
