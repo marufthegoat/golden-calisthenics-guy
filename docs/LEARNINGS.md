@@ -213,3 +213,9 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - `HANDSPLIT=1` gives each finger of a fist its own part, so knuckles and fingers get lines. Fists only.
 - Forearm shading used to skip any muscle with "ulna" in its name. Fixed.
 - New pose `P7`: palms up wrist curl.
+
+## The rebuild (Dec 25)
+- The straps, humps, loops and wrinkled waistband came from 559 loose anatomy pieces overlapping. Fused into one skin with a skeleton: see `character/README.md`.
+- Current inker: `mixink9.py`. The light now turns with the camera (`shoot.py`).
+- QuadriFlow refuses meshes with edges under 0.0001 units: scale up 100x and keep triangles a real size.
+- Mirror the mesh at the centre, or the spine and chest lines go jagged.

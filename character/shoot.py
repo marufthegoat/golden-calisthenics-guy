@@ -1,0 +1,45 @@
+# python3 shoot.py name POSE "{'az':30,...}"   -> name.png, name_id.png, name_n.png for the inker.  Standing views: python3 shoot.py name REST 0|35|90|180
+import bpy,sys,json,math,numpy as np
+from mathutils import Matrix,Vector
+exec(open('/home/claude/yt/b3d/poses.py').read()); REST={}
+out,P,cam_=sys.argv[1],eval(sys.argv[2]),eval(sys.argv[3]); bpy.ops.wm.open_mainfile(filepath='golden_guy.blend'); sc=bpy.context.scene; R=bpy.data.objects['Rig']; pb=R.pose.bones
+# poses are plain "turn this joint about x/y/z" lists, straight onto the skeleton
+for b in pb:
+    if b.name in P and isinstance(P[b.name],list):
+        Q=Matrix.Identity(3)
+        for ax,d in P[b.name]: Q=Matrix.Rotation(math.radians(d),3,ax.upper())@Q
+        L=b.bone.matrix_local.to_3x3(); b.rotation_mode='QUATERNION'; b.rotation_quaternion=(L.inverted()@Q@L).to_quaternion()
+for s in 'LR':
+    pb[s+'hand']['fist']=1. if s in P.get('_fist','') else float(P.get('_curl'+s,0)); pb[s+'lo']['twist']=float(P.get('_tw'+s,0))
+R.update_tag(); bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get()
+vs=[]
+for n in('Body','Hair'):
+    e=bpy.data.objects[n].evaluated_get(dg); m=e.to_mesh(); c=np.empty(len(m.vertices)*3); m.vertices.foreach_get('co',c); vs.append(c.reshape(-1,3)); e.to_mesh_clear()
+vs=np.vstack(vs); mn,mx=vs.min(0),vs.max(0); co=sc.camera; cam=co.data
+if isinstance(cam_,(int,float)):
+    a=math.radians(cam_); co.location=(3*math.sin(a),.0205-3*math.cos(a)-.041,.8696); co.rotation_euler=(math.radians(90),0,a); cam.type='ORTHO'; sc.render.resolution_x,sc.render.resolution_y=1700,3400
+else:
+    C=cam_; cam.type='PERSP'; cam.lens=C.get('lens',50); az,el=math.radians(C['az']),math.radians(C['el']); d=Vector((math.sin(az)*math.cos(el),-math.cos(az)*math.cos(el),math.sin(el))); ctr=Vector((mn+mx)/2)+Vector(C.get('off',(0,0,0))); q=(-d).to_track_quat('-Z','Y'); W=np.array(q.to_matrix()); sc.render.resolution_x,sc.render.resolution_y=C.get('res',(2200,2600)); cam.sensor_width=36; cam.sensor_fit='AUTO'
+    L=(vs-np.array(ctr))@W; big=max(sc.render.resolution_x,sc.render.resolution_y); tx,ty=[18/cam.lens*r/big for r in(sc.render.resolution_x,sc.render.resolution_y)]; dist=max((np.abs(L[:,0])/tx+L[:,2]).max(),(np.abs(L[:,1])/ty+L[:,2]).max())*1.06/C.get('zoom',1); co.location=ctr+d*dist; co.rotation_euler=q.to_euler(); cam.clip_end=100; cam.clip_start=.01
+a_=math.radians(cam_ if isinstance(cam_,(int,float)) else cam_['az'])*(1 if isinstance(cam_,(int,float)) else .8)      # the light travels with the camera, so no view goes dark
+for m in bpy.data.materials:
+    for n in(m.node_tree.nodes if m.node_tree else []):
+        if n.bl_idname=='ShaderNodeVectorMath' and n.operation=='DOT_PRODUCT' and not n.inputs[1].is_linked: n.inputs[1].default_value=Matrix.Rotation(a_,3,'Z')@Vector(n.inputs[1].default_value)
+sc.render.film_transparent=False; sc.cycles.samples=16
+def go(f): sc.render.filepath=out+f; bpy.ops.render.render(write_still=True)
+import os; out=os.path.abspath(out); go('.png')
+def emit(n,c=None):
+    m=bpy.data.materials.new(n); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); o=t.nodes.new('ShaderNodeOutputMaterial'); e=t.nodes.new('ShaderNodeEmission'); t.links.new(e.outputs[0],o.inputs[0])
+    if c is not None: e.inputs[0].default_value=(*[(x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4) for x in c],1)
+    return m,t,e
+B,S,H,E=[bpy.data.objects[n] for n in('Body','Shorts','Hair','Eyes')]; names=list(B['muscles']); at=np.empty(len(B.data.polygons),np.int32); B.data.attributes['muscle'].data.foreach_get('value',at); ids=names+['Shorts','Waistband','Hair','EyeL']; json.dump(ids,open(out+'_ids.json','w'))
+mk=lambda i:emit('i%d'%i,[((((i>>k)&31)*8+4)/255) for k in(0,5,10)])[0]
+mats=[mk(i+1) for i in range(len(ids))]; n=len(names)
+B.data.materials.clear(); [B.data.materials.append(m) for m in mats[:n]]; B.data.polygons.foreach_set('material_index',at)
+si=np.empty(len(S.data.polygons),np.int32); S.data.polygons.foreach_get('material_index',si); S.data.materials.clear(); [S.data.materials.append(m) for m in mats[n:n+2]]; S.data.polygons.foreach_set('material_index',si)
+for o,m in((H,mats[n+2]),(E,mats[n+3])): o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set('material_index',np.zeros(len(o.data.polygons),np.int32))
+if sc.world and sc.world.node_tree: sc.world.node_tree.nodes['Background'].inputs[0].default_value=(0,0,0,1)
+sc.cycles.samples=1; sc.cycles.filter_width=.01; sc.cycles.max_bounces=0; sc.view_settings.view_transform='Standard'; go('_id.png')
+m,t,e=emit('nrm'); g=t.nodes.new('ShaderNodeNewGeometry'); a=t.nodes.new('ShaderNodeVectorMath'); a.operation='MULTIPLY_ADD'; a.inputs[1].default_value=a.inputs[2].default_value=(.5,.5,.5); t.links.new(g.outputs['Normal'],a.inputs[0]); t.links.new(a.outputs[0],e.inputs[0])
+for o in(B,S,H,E): o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set('material_index',np.zeros(len(o.data.polygons),np.int32))
+sc.view_settings.view_transform='Raw'; sc.cycles.samples=8; sc.cycles.filter_width=1.; go('_n.png'); print('shot',out)

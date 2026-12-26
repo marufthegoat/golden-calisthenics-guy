@@ -1230,6 +1230,8 @@ if globals().get('POSE'):
     for s in 'LR':
         B.update({s+'clav':('chest',s+'cs',s+'sh'),s+'up':(s+'clav',s+'sh',s+'el'),s+'lo':(s+'up',s+'el',s+'wr'),s+'hand':(s+'lo',s+'wr',s+'mc'),s+'fing':(s+'hand',s+'mc',s+'ht'),
                   s+'th':('root',s+'hp',s+'kn'),s+'sn':(s+'th',s+'kn',s+'an'),s+'ft':(s+'sn',s+'an',s+'to')})
+    if globals().get('DUMPJ'):
+        import pickle; pickle.dump((J,B),open(DUMPJ,'wb')); raise SystemExit
     names=list(B)
     P=POSE
     def rot(lst):
