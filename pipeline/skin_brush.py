@@ -22,3 +22,4 @@ ST=[l for l in eval(open('strokes.txt').read())]; sfc=cairo.ImageSurface(cairo.F
 for k_,(pts,wd,kc,oa) in enumerate(ST):
     p=np.array(pts,float)*1.2549+[-105,90]; t=np.linspace(0,1,len(p)); from scipy.interpolate import CubicSpline as CS; q=CS(t,p)(np.linspace(0,1,50)); T=np.gradient(q,axis=0); T/=np.linalg.norm(T,axis=1)[:,None]; N_=np.stack([-T[:,1],T[:,0]],1)*(np.interp(np.linspace(0,1,50),[0,.35,.6,1],[0,1,.8,0])*wd/2)[:,None]; o_=np.concatenate([q-N_,(q+N_)[::-1]]); cc.move_to(*o_[0]); [cc.line_to(*v) for v in o_[1:]]; cc.close_path(); cc.set_source_rgba(*[int(kc[i:i+2],16)/255 for i in(1,3,5)],oa); cc.fill()
 sfc.flush(); z_=np.frombuffer(bytes(sfc.get_data()),np.uint8).reshape(hh*2,sfc.get_stride()//4,4)[:,:ww*2]; z_=cv2.resize(z_,(ww,hh),interpolation=cv2.INTER_AREA).astype(np.float32); m_=g(SKN,1)[...,None]; col=col*(1-z_[...,3:]/255*m_)+z_[...,:3]*m_
+col_sk=col.copy()

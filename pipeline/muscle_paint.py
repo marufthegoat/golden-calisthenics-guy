@@ -26,7 +26,7 @@ def muscle(m,red0,red1,big=1.):
         v=-.95+1.9*rr.rand(); m.fib(max(red0-.17*rr.rand(),m.a),red0+.30,v,9*big,'#cf6a55' if v>-.3 else '#a8483c',.34,(0,.35,.7,1,1))
     for i in range(int(70*big)):
         v=-.95+1.9*rr.rand(); m.fib(max(red0-.10+.32*rr.rand()**.8,m.a),red0+.42,v,6.5*big,RED if v>-.45 else DK,.55,(0,.3,.6,.9,1))
-    poly(m.region(red0+.33,red1),RED)
+    poly(m.region(red0+(.20 if os.environ.get('CHAIN') else .33),red1),RED)
     n=int(46*big)
     for i in range(n):                                                          # the red runs out over the tendon in uneven points, at both ends
         v=-.97+1.94*(i+.5)/n; k=DK if v<-.45 else RED; m.fib(red1-.12,red1+.03+.10*rr.rand()*(1-.5*v*v),v,8.5*big,k,1,(1,1,.9,.45,0)); m.fib(red0+.04+.20*rr.rand(),red0+.42,v,7.0*big,k,.9,(0,.3,.6,.9,1))
@@ -45,7 +45,7 @@ def muscle(m,red0,red1,big=1.):
     for v in(-1,1): stroke(q,m.U(q,v),(6.4 if v<0 else 4.6)*big**.4,INK,1,tuple(pr))
 # deep layer, then bone, then the muscles from back to front
 q=np.linspace(.30,1.30,140); poly(np.concatenate([XY(q,-.03),XY(q,1.03)[::-1]]),'#1f1a22'); q=np.linspace(.93,1.30,40); [stroke(np.linspace(.90+.07*rr.rand(),1.30,20),np.full(20,v),9,'#a8252a' if os.environ.get('CHAIN') else '#cfa893',1,(0,1,1,1,1)) for v in np.linspace(0,1,34)]
-for i in range(70): a=.30+.35*rr.rand(); v=rr.rand(); stroke(np.linspace(a,a+.3,20),np.full(20,v),2.2,'#4a1a22' if i%2 else '#0f0c11',.8)
+for i in range(70): a=.30+.35*rr.rand(); v=rr.rand(); stroke(np.linspace(a,a+.3,20),np.full(20,v),2.2,'#4a1a22' if i%2 else ('#6e0f17' if os.environ.get('CHAIN') else '#0f0c11'),.8)
 CHN=bool(os.environ.get('CHAIN'))
 if not CHN:
     B_=Mus([(.2,.70),(.7,.66),(1.0,.64),(1.32,.62)],[(.2,.07),(.55,.085),(.85,.10),(1.02,.15),(1.12,.19),(1.32,.20)]); poly(B_.region(.2,1.32),'#efe8da'); poly(B_.region(.2,1.32,-1,-.30),'#a9a399'); poly(B_.region(.3,1.2,.25,.60),'#fffdf6')

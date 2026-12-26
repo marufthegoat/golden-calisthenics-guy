@@ -39,7 +39,7 @@ for a,b in zip(bins,bins[1:]): q=r[M&(s>=a)&(s<b)]; lo.append(np.percentile(q,1)
 c=(bins[1:]+bins[:-1])/2; ok=~np.isnan(lo); sm=lambda v:np.convolve(np.pad(np.interp(c,c[ok],np.array(v)[ok]),4,mode='edge'),np.ones(9)/9,'valid'); lo,hi=np.interp(s,c,sm(lo)),np.interp(s,c,sm(hi)); u=(r-lo)/np.maximum(hi-lo,1)            # 0..1 across, s along
 exec(open('skin_brush.py').read()) if os.environ.get('BRUSH') else None
 exec(open('muscle_paint.py').read()) if not os.environ.get('NOCUT') else None
-exec(open('chain.py').read()) if os.environ.get('CHAIN') else None
+exec(open('chain_ink.py').read()) if os.environ.get('CHAIN') else None
 pd=max(0,-OX); col=np.pad(col,((0,0),(pd,0),(0,0))); al=np.pad(al,((0,0),(pd,0))); PX=OX; OX=max(OX,0)
 C=col[OY:OY+H,OX:OX+W]; AL=al[OY:OY+H,OX:OX+W]; Yk,Xk=np.mgrid[0:H,0:W].astype(np.float32)
 # ---- the hall and the solid words come from rig/thumb_scene.py, shot through the same camera
