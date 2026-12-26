@@ -350,3 +350,7 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 ## Thumbnail v52: the forearm muscle (Dec 26)
 - He said the old one looked like a sticker. Cause: a torn window with a pale rim, an outline and a drop shadow, filled with even stripes. Fix: the forearm itself is muscle from edge to edge, inside his own arm outline.
 - `pipeline/muscle_paint.py`: six muscles with their own swell and taper, red ending in points on pale tendons, four flat reds lit like his skin, his ink colour between them. Skin ends in one clean curve at the elbow and wrist. No rim, no shadow, hardly any fibre noise (it turns to grain). The old window is kept in `old_muscle_window.txt`.
+
+## Thumbnail v53: muscle drawn the way Yellow Dude's is (Dec 26)
+- v52's flat stripes with a hard cuff were "still not good". He sent a Yellow Dude thumbnail as the bar. What carries it: few plump muscles, hand-drawn fibres, pale streaks gathered on the bulge, white tendons that feather into the red, bone showing between, skin that fades in with brush strokes.
+- `pipeline/muscle_paint.py` draws exactly that as tapered vector strokes at 3x size (4 muscles, 1 bone). `muscle_paint_v52.py` is the flat version.
