@@ -361,3 +361,6 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - `Thumbnail_closeup.png`: huge dumbbell, skinny open forearm across the frame, his face behind it. 38% empty, 5.9% red. The forearm is dark grey inside so bone and red stand out.
 - `shoot_closeup.sh` (pose `CV(-72,-52,-14,14,22)`, `ARM=1.04,.95,.70,.88` thins the forearm), then `FLAT=.8 python3 thumb_b.py out.png`. `shoot.py` now saves where the left fist grips, so props can be drawn in the hand. `look3.py` previews poses with the dumbbell sketched on.
 - The bottom right corner stays free of anything important: the video length sits there.
+
+## Decision (Dec 26): the punch thumbnail is the one
+- He compared both and said the punch (`Thumbnail_v54.png`, copied to `FINAL_forearms.png`) looks way better. The close-up is in `renders/thumbnails/not_used/`. Being closer to Yellow Dude's numbers (empty space, amount of red) did not make it better to him: keep the punch pose, the whole upper body and the open space.
