@@ -326,3 +326,9 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - The rebuilt hair (50 big locks) was rejected: the direction and outline were not his. **Keep the messy original silhouette and strand directions.** `10_hair.py` now takes the hair from `golden_guy_v1.blend` unchanged and only lifts strands that dip into the forehead (that dip was the "loose" strand over his eye).
 - `anime_ink.py` draws it near-black with a few clean streaks of shine. `OLDHAIR=1` gives the old paint.
 - If only the hair changes, blank the shot below row 1150, redraw, and blend the head into the old picture (about 20 s a view).
+
+## Hair refined by hand (Dec 26)
+- `pipeline/hair_paint.py` draws clean hair over the finished front and 3/4 pictures in about 1 second: his messy outline typed in as points, spiky fringe that leaves both eyes clear, stepped strands down the back, two quiet tones of angular light. Nothing below the neck can change.
+- Doing the same in 3D was tried and dropped: the outline drifted and it looked like a wig.
+- Shine rule: short staggered shards, all leaning the way the strands fall, slightly different angles. Long lines meeting at the crown look combed.
+- Only these two views have it. The 3D model, side and back still have the earlier hair.
