@@ -18,7 +18,7 @@ class Mus:
     def region(m,s0,s1,v0=-1,v1=1): q=np.linspace(s0,s1,90); return np.concatenate([XY(q,m.U(q,v0)),XY(q,m.U(q,v1))[::-1]])
     def shade(m,s0,s1,v1,ln=.30): q=np.linspace(s0,s1,120); return np.concatenate([XY(q,m.U(q,-1)),XY(q,m.U(q,np.interp(q,[s0,s0+ln,s1-.10,s1],[-1,v1,v1,-1])))[::-1]])
     def fib(m,s0,s1,v,wd,k,al_=1.,prof=(0,.6,1,.6,0),bow=0.): q=np.linspace(s0,s1,40); stroke(q,m.U(q,v+bow*np.sin(np.linspace(0,np.pi,40))),wd,k,al_,prof)
-INK,RED,DK,DK2,LT,LT2,IV,IV2,IV3='#1c0508','#de4a46','#b02a30','#7d161d','#f47f72','#ffc4b6','#fbefe2','#e3c8b8','#fff8ef'
+INK,RED,DK,DK2,LT,LT2,IV,IV2,IV3='#12060a','#ea2f2c','#ab121c','#64060f','#ff7563','#ffe0d4','#fff6ea','#e2c4b4','#ffffff'
 def muscle(m,red0,red1,big=1.):
     poly(m.region(red0+.25,m.b),IV); poly(m.region(red0+.30,m.b,-1,-.35),IV2)             # tendon underneath, shaded on its lower side
     for v in np.linspace(-.55,.6,3): m.fib(red1-.05+rr.rand()*.05,m.b,v,1.5,'#c9a494',.8,(0,1,1,.7,.4))
@@ -44,9 +44,9 @@ def muscle(m,red0,red1,big=1.):
     q=np.linspace(m.a,m.b,120); pr=np.interp(q,[m.a,red0+.04,red0+.24,md,red1,m.b],[0,.0,.66,1,.7,.45])
     for v in(-1,1): stroke(q,m.U(q,v),(6.4 if v<0 else 4.6)*big**.4,INK,1,tuple(pr))
 # deep layer, then bone, then the muscles from back to front
-q=np.linspace(.30,1.30,140); poly(np.concatenate([XY(q,-.03),XY(q,1.03)[::-1]]),'#5a1319'); q=np.linspace(.93,1.30,40); [stroke(np.linspace(.90+.07*rr.rand(),1.30,20),np.full(20,v),9,'#cfa893',1,(0,1,1,1,1)) for v in np.linspace(0,1,34)]
-for i in range(70): a=.30+.35*rr.rand(); v=rr.rand(); stroke(np.linspace(a,a+.3,20),np.full(20,v),2.2,'#8c2329' if i%2 else '#3a090e',.8)
-B_=Mus([(.2,.70),(.7,.66),(1.0,.64),(1.32,.62)],[(.2,.07),(.55,.085),(.85,.10),(1.02,.15),(1.12,.19),(1.32,.20)]); poly(B_.region(.2,1.32),'#e3dccf'); poly(B_.region(.2,1.32,-1,-.30),'#b5aca0'); poly(B_.region(.3,1.2,.25,.60),'#f8f4ea')
+q=np.linspace(.30,1.30,140); poly(np.concatenate([XY(q,-.03),XY(q,1.03)[::-1]]),'#1f1a22'); q=np.linspace(.93,1.30,40); [stroke(np.linspace(.90+.07*rr.rand(),1.30,20),np.full(20,v),9,'#cfa893',1,(0,1,1,1,1)) for v in np.linspace(0,1,34)]
+for i in range(70): a=.30+.35*rr.rand(); v=rr.rand(); stroke(np.linspace(a,a+.3,20),np.full(20,v),2.2,'#4a1a22' if i%2 else '#0f0c11',.8)
+B_=Mus([(.2,.70),(.7,.66),(1.0,.64),(1.32,.62)],[(.2,.07),(.55,.085),(.85,.10),(1.02,.15),(1.12,.19),(1.32,.20)]); poly(B_.region(.2,1.32),'#efe8da'); poly(B_.region(.2,1.32,-1,-.30),'#a9a399'); poly(B_.region(.3,1.2,.25,.60),'#fffdf6')
 for v,a in((-.1,.62),(.1,.78),(-.55,.7)): B_.fib(a,a+.24,v,1.8,'#8f867b',.8)
 q=np.linspace(.2,1.32,80); [stroke(q,B_.U(q,v),5,INK,1,(1,1,1)) for v in(-1,1)]
 muscle(Mus([(-.30,.64),(-.10,.63),(.12,.605),(.32,.575),(.65,.47),(1.32,.47)],[(-.30,.06),(-.10,.085),(.05,.115),(.27,.15),(.50,.095),(.68,.045),(1.32,.045)]),-.10,.61,.8)
@@ -58,7 +58,7 @@ sf_.flush(); I_=np.frombuffer(bytes(sf_.get_data()),np.uint8).reshape(BH,sf_.get
 N=rng.randn(420,60).astype(np.float32); N=cv2.GaussianBlur(N,(0,0),sigmaX=3.,sigmaY=1.3); N/=N.std(); nz=cv2.remap(N,(np.clip(s+.2,0,1.5)*38).astype(np.float32),(np.clip(u,0,1)*410).astype(np.float32),cv2.INTER_CUBIC)
 up_=fg&(s<.25)&(s>-.6)&(r<hi+4)&(r>lo-60); MM=cv2.dilate(M.astype(np.uint8),np.ones((13,13)))>0; crs=np.interp(np.mgrid[0:hh,0:ww][0],[780,812,893,956,1000,1060],[1312,1300,1269,1225,1188,1120]); AR=g((MM&fg)|up_,1.2)*np.clip((crs-8-np.mgrid[0:hh,0:ww][1])/38,0,1); W1=np.clip((1.12-s+.028*nz)/.030+.2,0,1); wa=cov*AR*W1
 sh_=np.clip(nbL/np.maximum(cv2.GaussianBlur(nbL,(0,0),60),1),.72,1.12) if 0 else 1.
-flz=g(cov*AR*(s<.35),30); flush=np.clip(flz*2.0,0,1)*(1-wa)*g((al>.9)&(L>45),2)*.46*AR; o=col*(1-flush[...,None])+(col*np.array([.60,.68,1.02],np.float32))*flush[...,None]             # warm glow on the skin round it
+flz=g(cov*AR*(s<.35),30); flush=np.clip(flz*2.0,0,1)*(1-wa)*g((al>.9)&(L>45),2)*.22*AR; o=col*(1-flush[...,None])+(col*np.array([.60,.68,1.02],np.float32))*flush[...,None]             # warm glow on the skin round it
 Ls=g(np.where(M|up_,L,0),16)/np.maximum(g(M|up_,16),1e-3); k_=np.clip((.12-s)/.30,0,1)*.55; tone_=np.clip(Ls/165,.70,1.08)*k_+(1-k_)                                                  # near the skin it takes on the arm's own light and shade
 o=o*(1-wa[...,None])+paint_*(tone_*AR*W1)[...,None]*1.0
 edge=np.clip(.84+.16*np.minimum(cv2.distanceTransform((al>.5).astype(np.uint8),2,5),26)/26,0,1); o=o*(1-wa[...,None])+o*(edge*wa)[...,None]                                       # the arm turns away at its edges

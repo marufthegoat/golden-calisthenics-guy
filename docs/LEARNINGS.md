@@ -364,3 +364,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 
 ## Decision (Dec 26): the punch thumbnail is the one
 - He compared both and said the punch (`Thumbnail_v54.png`, copied to `FINAL_forearms.png`) looks way better. The close-up is in `renders/thumbnails/not_used/`. Being closer to Yellow Dude's numbers (empty space, amount of red) did not make it better to him: keep the punch pose, the whole upper body and the open space.
+
+## Thumbnail v55: one drawing style, more contrast (Dec 26, waiting for his OK; v54 is still FINAL)
+- Skin now has four clean tones with crisp edges (`skin_brush.py`, `BRUSH=1`) instead of airbrushed shading, so it matches the inked muscle. Purer reds, near-black gaps, whiter bone, less red tint on the skin.
+- Tried and dropped: noise-feathered shade edges (looks like fur) and ink strokes on chest and shoulder (look like scratches, and he dislikes lines there). Only five short strokes on his side and rear shoulder stay.
+- Dark islands of shade read as a mouth or a bubble: lift them to the next tone.
