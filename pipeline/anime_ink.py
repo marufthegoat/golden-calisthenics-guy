@@ -163,7 +163,9 @@ def mixc(w,h): global im; w=(np.clip(w,0,1)[...,None])*on_; im=im*(1-w)+col(h)*w
 st=lambda x,a,b:(lambda k:k*k*(3-2*k))(np.clip((x-a)/(b-a),0,1)); fine=calmly(LT,4.5*SC); dfin=fine-big_
 F2=np.array([-Ld[0]*.8,-Ld[1]*.2,.35]); back_=np.array([math.sin(AZ),-math.cos(AZ),0]); F2=F2+back_*.75; F2/=np.linalg.norm(F2); fl_=calmly(np.clip(nrm@F2,0,1),5*SC); flb=calmly(np.clip(nrm@F2,0,1),40*SC); dfl=fl_-flb       # a weak second light, so muscles still read inside the shadow
 S1=g(shd,1.0); L1=1-S1
-mixc(L1*st(fine,.58,1.02)*.78,'#f9d968'); mixc(L1*st(-dfin,.02,.16)*.90,'#b87610'); mixc(L1*st(fine,.86,1.0)*st(dfin,.02,.14)*.75,'#fff0a6')
+if ABS:                                                       # the stomach faces a little away from the light: bring it up to the same brightness as the chest
+    q_=lambda k_:(lambda v_:np.percentile(v_,65) if v_.size>200 else 0.)(fine[np.isin(G,[gid[k_+'L'],gid[k_+'R']])&(shd==0)&skin]); lift=float(np.clip(q_('pec')-q_('abs'),0,.13)); tw_=calmly((AREA==1002).astype(np.float32),2*SC)*g(AREA==1002,14*SC); fine=np.where(AREA==1002,fine+lift*tw_,fine); print('stomach lift',round(lift,3))
+mixc(L1*st(fine,.58,1.02)*.78,'#f9d968'); mixc(L1*st(-dfin,.02,.16)*.90,'#b87610'); mixc(L1*st(fine,.86,1.0)*st(dfin,.02,.14)*np.where(AREA==1002,.32,.75),'#fff0a6')
 mixc(S1*.30,'#8f500a'); mixc(S1*st(-dfl,.02,.15)*.75,'#7a4c07'); mixc(S1*st(dfl,.015,.13)*.55,'#cf8f25'); mixc(S1*st(.93-ao,.05,.35)*.8,'#6b4105')
 mixc(S1*np.exp(-(near/(8*SC))**2)*.55,'#d4780f')
 yy_=np.mgrid[0:H,0:W][0]/H; im=im*(1-(on_*np.clip((yy_-.45)/.55,0,1)[...,None]*.10))

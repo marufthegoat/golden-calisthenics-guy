@@ -269,3 +269,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - `character/7_sides.py` runs once after `6_belly.py`, before `5_check_export.py`. The lumps by the armpits were skin that moves with the arm, bulging about 1.5 cm at chest height. Every height is now squeezed to one straight taper; the back (y > 0) is left alone so it keeps its V.
 - Fit the width with a wide average. Fitting each height on its own leaves horizontal stripes on the ribs in the side view.
 - `anime_ink.py`: the line between body and arm is one calm sweep, and the big stomach shadow has a smoother edge.
+
+## Stomach definition (Dec 25)
+- `character/8_abs.py` runs once after `7_sides.py`, before `5_check_export.py`. It wipes the old uneven dips, then sculpts soft pads for the abs and side abs plus a hint of the V. `ABS=.68` sets the strength (1 = too ripped and shiny).
+- Side abs as grooves look like gills or bare ribs. Use soft raised pads instead.
+- `anime_ink.py`: the stomach faces away from the light, so it is lifted to the chest's brightness, with weaker highlights to stay matte.
