@@ -28,7 +28,7 @@ if os.environ.get('FLATSKIN'):
     fl=hx('#f6caa6')*(1-m1)+hx('#d0906f')*m1; fl=fl*(1-m2)+hx('#93513f')*m2
     lum1=fl@np.array([.114,.587,.299],np.float32); ia=np.where(nr&~((ov>0)|farE),np.clip((np.maximum(fld,60)-Lc)/(np.maximum(fld,60)-12),0,1),0); ia=np.where(core>0,np.where((ov>0)|farE,0,np.maximum(ia,np.clip((40-Lc)/22,0,1))),ia)[...,None]
     new=fl*(1-ia)+hx('#120907')*ia; nl=np.zeros((hh,ww),np.uint8); cv2.fillPoly(nl,[np.round(np.array([(352,60),(376,58),(404,68),(426,88),(424,101),(402,98),(374,88),(354,78)])/1.6+[110,180]).astype(np.int32)],1); keep_=g(cv2.dilate(nl,np.ones((5,5))),1.2)[...,None]
-    w_=(sk.astype(np.float32))[...,None]*(1-keep_); col=col*(1-w_)+new*w_; SOFT=0.
+    FS=float(os.environ['FLATSKIN']); w_=(sk.astype(np.float32))[...,None]*(1-keep_)*np.maximum(FS,g(hole&(xx0<mid),5))[...,None]; col=col*(1-w_)+new*w_; SOFT=.38*(1-float(os.environ['FLATSKIN']))
     eyeshape([(-21,-16),(-8,-10),(8,-2),(21,8),(18,11),(2,11),(-12,7),(-19,-3)],'#120907'); eyeshape([(-18,-12),(-7,-7),(8,1),(17,8),(2,9),(-11,5),(-16,-3)],'#ffffff')
 else: SOFT=.38
 # ---- open forearm
