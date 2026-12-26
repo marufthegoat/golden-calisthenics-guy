@@ -40,3 +40,8 @@ TH2=dict(TH1,Lup=[('x',-62),('z',10)],Llo=[('x',-108)],_twL=-85)
 TH3={'_fist':'LR','spine':[('z',-16)],'chest':[('z',-22),('x',2)],'neck':[('z',14)],'head':[('z',22),('x',4)],'Lclav':[('z',-12)],'Lup':[('x',-74),('z',6)],'Llo':[('x',-22)],'Lhand':[('x',-10)],'_twL':-60,'Rup':[('x',30),('y',16)],'Rlo':[('x',-95)],'Lth':[('x',-14),('y',-6)],'Rth':[('x',14),('y',8)]}
 TH4=dict(TH3,Llo=[('x',-34)],Lup=[('x',-70),('z',4)],Lhand=[('x',4)],_twL=-95)
 TH5=dict(TH3,Llo=[('x',-48)],Lup=[('x',-62),('z',0)],Lhand=[('x',6)],_twL=-30)
+
+TW=float(__import__('os').environ.get('TW','0'))
+# split thumbnail: forearm straight up beside the face
+SK={'_fist':'LR','spine':[('x',4)],'chest':[('z',14),('x',4)],'neck':[('x',4)],'head':[('x',6),('z',4)],'Lup':[('x',-66),('y',-6)],'Llo':[('x',-108)],'Lhand':[('x',-2)],'_twL':TW,'Rup':[('y',8),('x',6)],'Rlo':[('x',-14)]}
+BG=dict(SK,spine=[('x',-3)],chest=[('z',14),('x',-3)],neck=[('x',0)],head=[('x',2),('z',2)])

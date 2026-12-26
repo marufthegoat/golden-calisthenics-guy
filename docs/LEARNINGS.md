@@ -289,3 +289,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Flat type on a grey glow read as lazy. `thumb_scene.py` now builds a dark training hall and solid 3D words in Blender, seen through the same camera as the character, so the ceiling lights lead to him. `thumb_tex.py` paints the word faces: GROW is muscle like the open forearm, WON'T is bone white. Colours: charcoal, bone, muscle red, skin.
 - Order (inside `rig/`): shoot + light `th`, `anime_ink`, `skin_tone`, `thumb_tex.py`, `thumb_scene.py` (about 6 min full size, `PCT=50 SPP=24` for a 1 min preview), then `thumb_forearm.py`.
 - Noise textures for muscle and bone looked like wood. Painted textures work. Keep the letters a deeper red than the forearm, or they steal the attention.
+
+## Thumbnail research and the A/B pair (Dec 26)
+- From YouTube itself: 11 of Captain Workout's 15 most viewed videos use a before/after split; his forearm one has 3.1M views. Backgrounds are calm blue, words are 1-3 and white with a dark outline, red marks the muscle or problem. His flops use the same blue, so topic matters more than color.
+- A = `thumb_a.py` (same pose, blue hall, words together, only the muscle is red; words from `thumb_words.py`). B = `thumb_b.py` (split, same pose twice, only the arm differs).
+- `ARM=upper,elbow,forearm,wrist python3 shoot.py ...` changes the left arm's thickness (skinny .76,.74,.58,.80; big 1.06,1.04,1.26,1.10). Use the same ARM for light.py. A sharply bent elbow makes a thick forearm look like a drumstick; keep the arm nearly straight.

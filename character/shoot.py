@@ -3,6 +3,13 @@ import bpy,sys,json,math,numpy as np
 from mathutils import Matrix,Vector
 exec(open('/home/claude/yt/b3d/poses.py').read()); REST={}
 out,P,cam_=sys.argv[1],eval(sys.argv[2]),eval(sys.argv[3]); bpy.ops.wm.open_mainfile(filepath='golden_guy.blend'); sc=bpy.context.scene; R=bpy.data.objects['Rig']; pb=R.pose.bones
+import os; ARM=[float(q) for q in os.environ.get('ARM','1,1,1,1').split(',')]      # thickness of the left arm: upper arm, elbow, forearm belly, wrist (1 = as built)
+if ARM!=[1,1,1,1]:
+    B_=bpy.data.objects['Body']; gi={g.index:g.name for g in B_.vertex_groups}; V=np.array([v.co for v in B_.data.vertices]); hd=lambda n:np.array(R.data.bones[n].head_local); p0,p1,p2=hd('Lup'),hd('Llo'),hd('Lhand')
+    w_=np.array([[sum(g.weight for g in v.groups if gi[g.group] in S_) for S_ in(('Lup',),('Llo','Ltw1','Ltw2','Ltw3'))] for v in B_.data.vertices]); O_=np.zeros_like(V)
+    for k_,(a_,b_,X_,Y_) in enumerate(((p0,p1,[0,.25,.6,1],[1,ARM[0],ARM[0],ARM[1]]),(p1,p2,[0,.12,.40,.68,.95,1.1],[ARM[1],ARM[1]*.55+ARM[2]*.45,ARM[2],(ARM[2]*1.2+ARM[3]*.8)/2,ARM[3],1]))):
+        u_=b_-a_; l_=np.linalg.norm(u_); u_=u_/l_; t_=(V-a_)@u_; r_=V-a_-t_[:,None]*u_; O_+=w_[:,k_,None]*r_*(np.interp(t_/l_,X_,Y_)-1)[:,None]
+    B_.data.vertices.foreach_set('co',(V+O_).ravel()); B_.data.update()
 # poses are plain "turn this joint about x/y/z" lists, straight onto the skeleton
 for b in pb:
     if b.name in P and isinstance(P[b.name],list):
@@ -32,6 +39,7 @@ if isinstance(cam_,dict) and 'pos' in cam_:
 sc.render.resolution_percentage=int(__import__('os').environ.get('HALF','100')); sc.render.film_transparent=False; sc.cycles.samples=16
 def go(f): sc.render.filepath=out+f; bpy.ops.render.render(write_still=True)
 import os; out=os.path.abspath(out); go('.png')
+if os.environ.get('QUICK'): raise SystemExit
 def emit(n,c=None):
     m=bpy.data.materials.new(n); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); o=t.nodes.new('ShaderNodeOutputMaterial'); e=t.nodes.new('ShaderNodeEmission'); t.links.new(e.outputs[0],o.inputs[0])
     if c is not None: e.inputs[0].default_value=(*[(x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4) for x in c],1)
