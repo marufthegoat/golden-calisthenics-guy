@@ -276,6 +276,11 @@ if eye.any():
 if os.environ.get('OLDHAIR'):
     hm=holes(cv2.morphologyEx(hair.astype(np.uint8),cv2.MORPH_OPEN,el(1.5))>0,int(2600*SC*SC)); HQ=[tips(cv2.approxPolyDP(q.astype(np.float32).reshape(-1,1,2),3.6*SC,True)[:,0].astype(float),26*SC,7*SC) for q in cont(hm,.8,0,int(900*SC*SC))]
     paint(HQ,hair); clip(HQ); c.push_group(); hl=g(np.where(hair,lum,0),2*SC)/np.maximum(g(hair,2*SC),1e-3); fill(cont((hl>31)&hair,1.6*SC,2*SC,int(500*SC*SC),1.5*SC),'hair3'); c.pop_group_to_source(); c.paint_with_alpha(.2); c.restore(); edge(HQ,MED*.95,0)
+elif hair.any() and os.path.exists(sys.argv[1]+'_h.png'):                          # mod cut: its own flat tones, laid along the strands
+    from hair_shade import *; H_=cv2.imread(sys.argv[1]+'_h.png')[...,2::-1].astype(np.float32)/255; ys_,xs_=np.where(hair); y0,y1,x0,x1=max(ys_.min()-8,0),ys_.max()+9,max(xs_.min()-8,0),xs_.max()+9; w_=np.maximum(g(hair,1.3*SC),1e-3)
+    if H_.shape[:2]!=hair.shape: H_=cv2.resize(H_,hair.shape[::-1],interpolation=cv2.INTER_AREA)
+    H_=np.dstack([g(np.where(hair,H_[...,k],0),1.3*SC)/w_ for k in range(3)]); L_=level(H_,g(np.where(hair,nrm[...,0]*ca+nrm[...,1]*sa,0),1.3*SC)/w_)
+    HQ=cont(hair,1.1*SC,.9*SC,int(60*SC*SC),.35*SC); fill(HQ,BASE); path(HQ); c.set_source_rgb(*rgb(BASE)); c.set_line_width(4.4*SC); c.set_line_join(0); c.set_miter_limit(6); c.stroke(); clip(HQ); fill(cont(hair&(L_>CUT[0]),.7*SC,.8*SC,int(70*SC*SC),.6*SC),T1); fill(cont(hair&(L_>CUT[1]),.7*SC,.8*SC,int(70*SC*SC),.6*SC),T2); c.restore()
 else:
     hm=holes(cv2.morphologyEx(hair.astype(np.uint8),cv2.MORPH_OPEN,el(1.5))>0,int(2600*SC*SC)); HQ=[tips(cv2.approxPolyDP(q.astype(np.float32).reshape(-1,1,2),3.6*SC,True)[:,0].astype(float),26*SC,7*SC) for q in cont(hm,.8,0,int(900*SC*SC))]
     if hair.any():                                                  # the same messy strands, but black with a few clean streaks of shine that follow them, no grey mush

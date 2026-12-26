@@ -55,14 +55,21 @@ def emit(n,c=None):
     m=bpy.data.materials.new(n); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); o=t.nodes.new('ShaderNodeOutputMaterial'); e=t.nodes.new('ShaderNodeEmission'); t.links.new(e.outputs[0],o.inputs[0])
     if c is not None: e.inputs[0].default_value=(*[(x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4) for x in c],1)
     return m,t,e
-B,S,H,E=[bpy.data.objects[n] for n in('Body','Shorts','Hair','Eyes')]; names=list(B['muscles']); at=np.empty(len(B.data.polygons),np.int32); B.data.attributes['muscle'].data.foreach_get('value',at); ids=names+['Shorts','Waistband','Hair','EyeL']; json.dump(ids,open(out+'_ids.json','w'))
+B,S,H,E=[bpy.data.objects[n] for n in('Body','Shorts','Hair','Eyes')]; names=list(B['muscles']); at=np.empty(len(B.data.polygons),np.int32); B.data.attributes['muscle'].data.foreach_get('value',at); ids=names+['Shorts','Waistband','Hair','EyeL','HairB','HairC','HairHi']; json.dump(ids,open(out+'_ids.json','w'))
 mk=lambda i:emit('i%d'%i,[((((i>>k)&31)*8+4)/255) for k in(0,5,10)])[0]
 mats=[mk(i+1) for i in range(len(ids))]; n=len(names)
 B.data.materials.clear(); [B.data.materials.append(m) for m in mats[:n]]; B.data.polygons.foreach_set('material_index',at)
 si=np.empty(len(S.data.polygons),np.int32); S.data.polygons.foreach_get('material_index',si); S.data.materials.clear(); [S.data.materials.append(m) for m in mats[n:n+2]]; S.data.polygons.foreach_set('material_index',si)
 for o,m in((H,mats[n+2]),(E,mats[n+3])): o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set('material_index',np.zeros(len(o.data.polygons),np.int32))
+if 'hl' in H.data.attributes:                                                     # fringe and back strands get their own colours, so gaps between them can be drawn
+    hv=np.empty(len(H.data.polygons),np.int32); H.data.attributes['hl'].data.foreach_get('value',hv); [H.data.materials.append(m) for m in mats[n+4:n+7]]; H.data.polygons.foreach_set('material_index',hv)
 if sc.world and sc.world.node_tree: sc.world.node_tree.nodes['Background'].inputs[0].default_value=(0,0,0,1)
 sc.cycles.samples=1; sc.cycles.filter_width=.01; sc.cycles.max_bounces=0; sc.view_settings.view_transform='Standard'; go('_id.png')
 m,t,e=emit('nrm'); g=t.nodes.new('ShaderNodeNewGeometry'); a=t.nodes.new('ShaderNodeVectorMath'); a.operation='MULTIPLY_ADD'; a.inputs[1].default_value=a.inputs[2].default_value=(.5,.5,.5); t.links.new(g.outputs['Normal'],a.inputs[0]); t.links.new(a.outputs[0],e.inputs[0])
 for o in(B,S,H,E): o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set('material_index',np.zeros(len(o.data.polygons),np.int32))
-sc.view_settings.view_transform='Raw'; sc.cycles.samples=8; sc.cycles.filter_width=1.; go('_n.png'); print('shot',out)
+sc.view_settings.view_transform='Raw'; sc.cycles.samples=8; sc.cycles.filter_width=1.; go('_n.png')
+if 'shine' in H.data.attributes:                                                 # streaks of light that belong to the strands
+    m,t,e=emit('shn'); a=t.nodes.new('ShaderNodeAttribute'); a.attribute_name='shine'; t.links.new(a.outputs['Color'],e.inputs[0]); k,_,_=emit('blk',(0,0,0))
+    for o in(B,S,H,E): o.data.materials.clear(); o.data.materials.append(m if o is H else k)
+    go('_h.png')
+print('shot',out)

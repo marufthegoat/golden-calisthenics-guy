@@ -334,3 +334,10 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - `pipeline/hair_locks.py` (waiting for his OK, results in `renders/hair_options/`): every spike points down and out, big and small mixed, edges slightly curved; the uneven shine is kept but stretched along the way the hair falls. Drawn on the front and 3/4 pictures only; the 3D model still has the earlier hair.
 - Next note from him: better, but too uniform. Fix: big clumps beside thin strands, uneven gaps, bangs swept to one side, crown off center, six locks crossing the rest, large dark areas between the patches of shine.
 - Top roughed up on his request: uneven tufts at the crown that lean the way the hair falls. Tufts that lift at the ends read as horns, and a level row of them reads as a flat top.
+
+## The mod cut is on the 3D model (Dec 26) - replaces "leave it alone" above
+- `character/12_hair_modcut.py` builds about 160 curved strands from the tips typed in `pipeline/hair_locks.py`, so front and 3/4 match the approved drawings; the rest of the head is filled with uneven strands. Run it after 9-11; it starts from `golden_guy_hair1.blend` (saved here as `golden_guy_old_hair.blend`).
+- Shine is stored on the strands (attribute `shine`), rendered by `shoot.py` as `_h.png` and painted by `anime_ink.py` with the tones in `hair_shade.py`. It sticks to the hair when he moves.
+- `peek.py out.png 0 35 90 180` shows the painted head from any side in 7 seconds. Use it before the full drawing (75 s a view).
+- Middle bang must sit dead centre (x = 0), or it covers his far eye in the 3/4 view. Side spikes need real thickness, or they turn to threads when seen edge-on.
+- The thumbnail still has the earlier hair.
