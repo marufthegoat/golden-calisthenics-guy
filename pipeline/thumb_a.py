@@ -71,7 +71,7 @@ near=np.interp(Xk+.35*(Yk-600),[850,1500],[1.0,1.0 if os.environ.get('BG') else 
 er=cv2.erode(AL,cv2.getStructuringElement(2,(17,17))); inn=np.where(ih,g(AL,1.),g(er,1.)); up=np.clip(inn-g(np.roll(inn,(5,-6),(0,1)),1.5),0,1)*(0 if os.environ.get('BG') else 1)*np.clip((Xk-1230)/160,0,1)*np.where(ih,.34,.50)*(np.where(ih,1,C.mean(2)>70)); C=C*(1-up[...,None])+hx('#dfe8f2')*up[...,None]      # thin light from the lamps, inside his ink line
 def lock(p,c_='#060608'):                                        # a strand of hair with clean edges, in picture coordinates
     m_=np.zeros((H*4,W*4),np.uint8); cv2.fillPoly(m_,[np.round(np.array(p,float)*4).astype(np.int32)],255); m_=cv2.resize(m_,(W,H),interpolation=cv2.INTER_AREA)[...,None]/255.; C[:]=C*(1-m_)+hx(c_)*m_
-lock([(1366,306),(1440,300),(1428,322),(1421,340),(1419,362),(1418,390),(1414,418),(1405,398),(1396,372),(1388,350),(1378,330)])      # the loose strand over his eye now grows out of the fringe
+if 'hl_old' in os.environ: lock([(1366,306),(1440,300),(1428,322),(1421,340),(1419,362),(1418,390),(1414,418),(1405,398),(1396,372),(1388,350),(1378,330)])      # the loose strand over his eye now grows out of the fringe
 if os.environ.get('CUTOUT'): cv2.imwrite(sys.argv[1],np.dstack([np.clip(C,0,255),AL*255]).astype(np.uint8)); raise SystemExit
 FB=os.environ.get('BG','')                                      # BG='#6aa5ea' = one flat colour: no hall, glow, shadow or vignette
 halo=g(AL,22)[...,None]*(1-AL[...,None]); bg=bg*(1-.30*halo); a=AL[...,None]; out=bg*(1-a)+C*a

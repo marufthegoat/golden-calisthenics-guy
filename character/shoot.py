@@ -2,7 +2,7 @@
 import bpy,sys,json,math,numpy as np
 from mathutils import Matrix,Vector
 exec(open('/home/claude/yt/b3d/poses.py').read()); REST={}
-out,P,cam_=sys.argv[1],eval(sys.argv[2]),eval(sys.argv[3]); bpy.ops.wm.open_mainfile(filepath='golden_guy.blend'); sc=bpy.context.scene; R=bpy.data.objects['Rig']; pb=R.pose.bones
+out,P,cam_=sys.argv[1],eval(sys.argv[2]),eval(sys.argv[3]); bpy.ops.wm.open_mainfile(filepath=__import__('os').environ.get('BLEND','golden_guy.blend')); sc=bpy.context.scene; R=bpy.data.objects['Rig']; pb=R.pose.bones
 import os; ARM=[float(q) for q in os.environ.get('ARM','1,1,1,1').split(',')]      # thickness of the left arm: upper arm, elbow, forearm belly, wrist (1 = as built)
 if ARM!=[1,1,1,1]:
     B_=bpy.data.objects['Body']; gi={g.index:g.name for g in B_.vertex_groups}; V=np.array([v.co for v in B_.data.vertices]); hd=lambda n:np.array(R.data.bones[n].head_local); p0,p1,p2=hd('Lup'),hd('Llo'),hd('Lhand')
