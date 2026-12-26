@@ -248,3 +248,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Shot settings: `shoot.py th TH5 "{'az':35,'el':0,'pos':(0.12,-0.633,1.192),'look':(-0.055,-0.216,1.418),'lens':14.6,'roll':0,'res':(2240,1260)}"`, then `light.py` with the same arguments, `SC=.62 anime_ink.py ... 35`, `skin_tone.py`, `thumb_forearm.py`.
 - `near.py` tests six cameras in a few seconds.
 - The open forearm is drawn on top (five simplified muscles), it is not exact anatomy.
+
+## Lines with depth (Dec 25)
+- Same thickness everywhere reads as sloppy and flat. In `anime_ink.py` each line now slides into the real groove (`FOLD`, from where the surface normals meet), gets thicker with depth and shadow, vanishes where the body is flat, and tapers at both ends.
+- Outline: thin on the lit side, heavy underneath and away from the light.
+- No line down the stomach: a short stroke under the chest, a navel, shading does the rest. The spine is broken into short strokes, and the trap V is no longer drawn.

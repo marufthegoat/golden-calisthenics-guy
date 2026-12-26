@@ -162,6 +162,11 @@ mixc(S1*.30,'#8f500a'); mixc(S1*st(-dfl,.02,.15)*.75,'#7a4c07'); mixc(S1*st(dfl,
 mixc(S1*np.exp(-(near/(8*SC))**2)*.55,'#d4780f')
 yy_=np.mgrid[0:H,0:W][0]/H; im=im*(1-(on_*np.clip((yy_-.45)/.55,0,1)[...,None]*.10))
 buf_=np.array(px); buf_[:,:W,:3]=np.clip(im,0,255).astype(np.uint8); bb_=bytearray(buf_.tobytes()); keep.append(bb_); c.save(); c.set_source_surface(cairo.ImageSurface.create_for_data(bb_,cairo.FORMAT_RGB24,W,H,buf_.shape[1]*4)); c.paint(); c.restore()
+# ---- fold depth: where the surface dips, seen from the camera. Lines follow it, press harder where it is deep and lift off where it is flat
+nxv=calmly(nrm[...,0]*ca+nrm[...,1]*sa,3.5*SC); nzv=calmly(nrm[...,2],3.5*SC); FOLD=np.zeros((H,W),np.float32)
+sx,sy=[g(np.where(skin,q_,0),4*SC)/np.maximum(g(skin,4*SC),1e-2) for q_ in(nrm[...,0]*ca+nrm[...,1]*sa,nrm[...,2])]; FOLD=-(cv2.Sobel(sx,cv2.CV_32F,1,0,ksize=3)-cv2.Sobel(sy,cv2.CV_32F,0,1,ksize=3))/8*SC; FOLD=g(np.where(skin,FOLD,0),3*SC); FS=np.percentile(FOLD[skin],98.5)+1e-6; FOLD=np.clip(FOLD/FS,-.5,1.6)
+def follow(q,reach=17):                                        # slide a line sideways into the real groove
+    T=np.gradient(q,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; Nn=np.stack([-T[:,1],T[:,0]],1); of=np.linspace(-reach,reach,2*int(reach)+1)*SC; Pp=q[:,None]+Nn[:,None]*of[None,:,None]; X=np.clip(np.round(Pp).astype(int),0,[W-1,H-1]); sc_=FOLD[X[...,1],X[...,0]]-.55*(of/(reach*SC))**2; k=max(2,int(9*SC)); sc_=np.stack([np.convolve(np.pad(sc_[:,j],k,mode='edge'),np.ones(2*k+1)/(2*k+1),'valid') for j in range(sc_.shape[1])],1); w_=np.exp(sc_*9); mv=(w_*of).sum(1)/w_.sum(1); q2=smooth(q+Nn*mv[:,None],9*SC,False); X=np.clip(np.round(q2).astype(int),0,[W-1,H-1]); return q2,FOLD[X[:,1],X[:,0]]
 # ---- lines: one per border, weight follows the depth of the crease
 def crease(p,t):                                               # how sharply the surface turns across the line
     n=np.array([-t[1],t[0]]); a,b=[p+s*n*9*SC for s in(1,-1)]; f=lambda q:NF[int(np.clip(q[1],0,H-1)),int(np.clip(q[0],0,W-1))]; return np.linalg.norm(f(a)-f(b))
@@ -222,11 +227,27 @@ for a,b in sorted(adj):
             q=q[lo_:hi_]; n=len(q)
             if n<14: continue
         T=np.gradient(q,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; s=np.array([crease(p,t) for p,t in zip(q,T)]); k=max(3,int(26*SC)); s=np.convolve(np.pad(s,k,mode='edge'),np.ones(2*k+1)/(2*k+1),'valid'); X=np.clip(np.round(q).astype(int),0,[W-1,H-1]); dark=np.clip(1.15-MX[X[:,1],X[:,0]],0,1); dark=np.convolve(np.pad(dark,k,mode='edge'),np.ones(2*k+1)/(2*k+1),'valid')
-        w=MED if not({ra,rb}&FINE) else INN; t=np.linspace(0,1,n); st_=np.clip((s-.10)/.30,0,1); ww=(w*(.80+.20*st_))*(1 if s.mean()>(.26 if w==INN else .16) or 'trap' in(ra,rb) or {ra,rb} in({'pec'},{'back','lat'}) else 0) if not(toe or fin) else np.full(n,INN*(.8 if toe else 1.)); end=np.minimum(np.clip(np.minimum(t,1-t)*n*2/(34*SC),0,1)**.8+.45,1); ww*=end; ww[ww<w*.16]=0
+        w=MED if not({ra,rb}&FINE) else INN; t=np.linspace(0,1,n)
+        if toe or fin: ww=np.full(n,INN*(.8 if toe else 1.)); end=np.minimum(np.clip(np.minimum(t,1-t)*n*2/(34*SC),0,1)**.8+.45,1); ww=ww*end
+        else:
+            mid_=ra==rb and ra in('pec','abs','lat','trap','back','glut') or {ra,rb}<={'lat','trap','back'} and ra[:1]==rb[:1] and names[a][-1]!=names[b][-1]
+            q,dp=follow(q,10 if mid_ else 17); X=np.clip(np.round(q).astype(int),0,[W-1,H-1]); dp=dp+.45*np.clip(1-lt[X[:,1],X[:,0]]/.5,0,1)*(dp>.05)+.5*np.clip((.85-ao[X[:,1],X[:,0]])/.4,0,1); k=max(3,int((20 if mid_ else 14)*SC)); dp=np.convolve(np.pad(dp,k,mode='edge'),np.ones(2*k+1)/(2*k+1),'valid')
+            lg_=bool({ra,rb}&{'rf','vl','vm','add','ham','glut','calf','sol','tib'}); lo_,hi_=(.34,1.15) if mid_ else (.27,1.05) if lg_ else (.16,.95); pr=np.clip((dp-lo_)/(hi_-lo_),0,1); ww=np.where(pr>0,w*(.30+1.45*pr**.85),0); ww[ww<w*.34]=0
+            if ra==rb=='abs':                                        # no line down the stomach: a short stroke under the chest, a navel, the rest is shading
+                if q[0,1]>q[-1,1]: q=q[::-1].copy(); ww=ww[::-1].copy()
+                fr=(q[:,1]-q[0,1])/max(np.ptp(q[:,1]),1); ww=np.where(fr<.15,np.maximum(ww,w*.8),0)
+                if n>60 and ABS:
+                    kn=int(np.argmin(np.abs(fr-.70))); p0=q[kn]; tn=q[min(kn+8,n-1)]-q[max(kn-8,0)]; tn=tn/(np.linalg.norm(tn)+1e-9); sdv=np.array([tn[1],-tn[0]]); tt=np.linspace(-1,1,40); nq=p0+tn*(tt*19*SC)[:,None]+sdv*((1-tt**2)*5*SC)[:,None]; stroke(nq,(1-np.abs(tt)**2.2)*11*SC*(1.15-.35*tt)+.6*SC)
+            on=ww>0; d=np.diff(np.r_[0,on.astype(int),0])
+            for i_,j_ in zip(np.where(d==1)[0],np.where(d==-1)[0]): m_=j_-i_; e_=np.arange(m_)/max(m_-1,1); ww[i_:j_]*=np.clip(np.minimum(e_/.30,(1-e_)/.38),0.04,1)**.75                            # every stroke starts thin, swells and lifts off
         on=ww>0; d=np.diff(np.r_[0,on.astype(int),0])
         for i,j in zip(np.where(d==1)[0],np.where(d==-1)[0]):
-            if (j-i)*2>(18 if toe or fin else 85)*SC: stroke(q[i:j],ww[i:j])
-c.restore(); edge(SK,OUT)
+            if (j-i)*2>(18 if toe or fin else 36 if ra==rb=='abs' else 95 if {ra,rb}<={'back','lat','trap'} else 92)*SC: stroke(q[i:j],ww[i:j])
+c.restore()
+for q in SK:                                                   # outline: heavy on the side away from the light and underneath, light where the light hits
+    q=smooth(resamp(np.array(q,float),2.,True),3*SC); T=np.roll(q,-1,0)-np.roll(q,1,0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; ar=np.sign(np.dot(q[:,0],np.roll(q[:,1],-1))-np.dot(q[:,1],np.roll(q[:,0],-1))) or 1; No=np.stack([T[:,1],-T[:,0]],1)*ar; f_=No@np.array([.62,.78]); k=int(22*SC)+1; f_=np.convolve(np.r_[f_[-k:],f_,f_[:k]],np.ones(2*k+1)/(2*k+1),'valid'); wo=OUT*np.interp(f_,[-1,-.2,.5,1],[.62,.80,1.25,1.5]); M_=No*(wo[:,None]/2); c.set_source_rgb(*rgb(PAL['ink'])); c.set_fill_rule(1)
+    for b_ in range(0,len(q),400): ii=np.arange(b_,min(b_+402,len(q)+1))%len(q); Lp=np.r_[q[ii]+M_[ii],(q[ii]-M_[ii])[::-1]]+.5; c.set_fill_rule(0); c.move_to(*Lp[0]); [c.line_to(*p) for p in Lp[1:]]; c.close_path(); c.fill()
+    c.set_fill_rule(1)
 fill(SQ,'#15171d'); clip(SQ); ls=g(np.where(shorts,LT,0),11*SC)/np.maximum(g(shorts,11*SC),1e-3); fill(cont(shorts&(ls>.72),12*SC,18*SC,int(30000*SC*SC),5*SC),'#20232b'); fill(cont(shorts&(ls<.30),7*SC,12*SC,int(5000*SC*SC),5*SC),'#090a0d'); fill(cont(np.isin(idx,[i for i,n in enumerate(low) if 'waistband' in n]),2*SC,4*SC,900),'#24272f'); c.restore(); edge(SQ,OUT*.9); bd=np.isin(idx,[i for i,n in enumerate(low) if 'waistband' in n]); clip(SQ); [edge(cont(bd,2*SC,6*SC,int(2000*SC*SC)),INN)]; c.restore()
 # ---- eyes, then hair over them
 if eye.any():
