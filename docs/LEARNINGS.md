@@ -313,3 +313,4 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - `FLATSKIN=1` in `thumb_a.py` turns his skin into two flat tones (light and shade) with clean edges; ink lines, hair, eyes, nail and the red forearm stay. Full command for the final thumbnail: `FLATSKIN=1 FZ=128 BG='#a9d0f7' COL='#101418' python3 thumb_a.py out.png`.
 - A third, darker tone under the chin reads as an open mouth or a beard. Leave it out.
 - Fully flat skin (`FLATSKIN=1`) was rejected: it wipes out the muscle and the forearm looks stuck on. The value is now a strength from 0 to 1; the final thumbnail uses `FLATSKIN=.45`, which keeps the muscle shading and softens the smudges.
+- `lock()` in `thumb_a.py` draws a strand that joins the loose piece of hair over his eye to the fringe. It only fits this shot; in the 3D model that strand still floats.
