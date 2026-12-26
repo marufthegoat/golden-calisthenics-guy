@@ -273,8 +273,12 @@ if eye.any():
     E=cont(eye,.8,0,30,1.2); 
     for q in E: x,y=q.mean(0); R=46*SC; rg=cairo.RadialGradient(x,y,4,x,y,R); rg.add_color_stop_rgba(0,1,1,1,.5); rg.add_color_stop_rgba(1,1,1,1,0); clip(SK); c.arc(x,y,R,0,7); c.set_source(rg); c.fill(); c.restore()
     edge(E,2.6*SC); fill(E,'eye')
-if hair.any():                                                  # three flat hair tones from the planes of each lock, a broken band of light, thin gaps between locks
-    hn=[np.where(hair,q_,0).astype(np.float32) for q_ in(nrm[...,0]*ca+nrm[...,1]*sa,nrm[...,2],nrm[...,0]*sa-nrm[...,1]*ca)]; hn=[g(q_,1.1*SC)/np.maximum(g(hair,1.1*SC),1e-3) for q_ in hn]
-    tn=-.42*hn[0]+.66*hn[1]+.50*hn[2]; sh_=g(np.where(hair,LT,0),2*SC)/np.maximum(g(hair,2*SC),1e-3); ed_=sum(np.abs(cv2.Sobel(q_,cv2.CV_32F,1,0))+np.abs(cv2.Sobel(q_,cv2.CV_32F,0,1)) for q_ in hn)
-    HQ=cont(hair,.7,1.2*SC,int(220*SC*SC),.5); fill(HQ,'#08090c'); clip(HQ); fill(cont(hair&(tn>.36),1.0*SC,1.2*SC,int(90*SC*SC),.7),'#13151b'); fill(cont(hair&(tn>.70)&(sh_>.12),1.0*SC,1.2*SC,int(70*SC*SC),.7),'#20242f'); fill(cont(hair&(tn>.90)&(sh_>.30),1.0*SC,1.2*SC,int(60*SC*SC),.7),'#404a5f'); c.restore(); edge(HQ,MED*.8,1)
+if os.environ.get('OLDHAIR'):
+    hm=holes(cv2.morphologyEx(hair.astype(np.uint8),cv2.MORPH_OPEN,el(1.5))>0,int(2600*SC*SC)); HQ=[tips(cv2.approxPolyDP(q.astype(np.float32).reshape(-1,1,2),3.6*SC,True)[:,0].astype(float),26*SC,7*SC) for q in cont(hm,.8,0,int(900*SC*SC))]
+    paint(HQ,hair); clip(HQ); c.push_group(); hl=g(np.where(hair,lum,0),2*SC)/np.maximum(g(hair,2*SC),1e-3); fill(cont((hl>31)&hair,1.6*SC,2*SC,int(500*SC*SC),1.5*SC),'hair3'); c.pop_group_to_source(); c.paint_with_alpha(.2); c.restore(); edge(HQ,MED*.95,0)
+else:
+    hm=holes(cv2.morphologyEx(hair.astype(np.uint8),cv2.MORPH_OPEN,el(1.5))>0,int(2600*SC*SC)); HQ=[tips(cv2.approxPolyDP(q.astype(np.float32).reshape(-1,1,2),3.6*SC,True)[:,0].astype(float),26*SC,7*SC) for q in cont(hm,.8,0,int(900*SC*SC))]
+    if hair.any():                                                  # the same messy strands, but black with a few clean streaks of shine that follow them, no grey mush
+        hn=[g(np.where(hair,q_,0),2.6*SC)/np.maximum(g(hair,2.6*SC),1e-3) for q_ in(nrm[...,0]*ca+nrm[...,1]*sa,nrm[...,2],nrm[...,0]*sa-nrm[...,1]*ca)]; tn=-.42*hn[0]+.66*hn[1]+.50*hn[2]; sh_=g(np.where(hair,LT,0),3*SC)/np.maximum(g(hair,3*SC),1e-3)
+        fill(HQ,'#0a0b0f'); clip(HQ); fill(cont(hair&(tn>.52)&(sh_>.10),1.4*SC,2.2*SC,int(260*SC*SC),1.2*SC),'#101218'); fill(cont(hair&(tn>.80)&(sh_>.35),1.4*SC,2.2*SC,int(240*SC*SC),1.2*SC),'#252b38'); c.restore(); edge(HQ,MED*.95,0)
 S.flush(); im=np.frombuffer(bytes(S.get_data()),np.uint8).reshape(H,W,4)[...,:3]; cv2.imwrite(out,im); print(out,'groups',len(labs),'borders',len(adj))

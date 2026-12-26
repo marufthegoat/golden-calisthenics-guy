@@ -321,3 +321,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Hair: 50 big tapered locks that all start at the crown and follow the head, letting go near the tip. Rows of separate petals look like an artichoke. Edit the list of tips in `10_hair.py`; it can be run again on its own.
 - Quick shape check: `CLAY=1 QUICK=1` with `shoot.py`, or `look2.py` for many angles at once (about 3 s each).
 - `anime_ink.py` draws hair in four flat tones from the planes of each lock, shades the back as one area, and joins the leg muscles so shadows stay clean.
+
+## Hair: keep his original (Dec 26)
+- The rebuilt hair (50 big locks) was rejected: the direction and outline were not his. **Keep the messy original silhouette and strand directions.** `10_hair.py` now takes the hair from `golden_guy_v1.blend` unchanged and only lifts strands that dip into the forehead (that dip was the "loose" strand over his eye).
+- `anime_ink.py` draws it near-black with a few clean streaks of shine. `OLDHAIR=1` gives the old paint.
+- If only the hair changes, blank the shot below row 1150, redraw, and blend the head into the old picture (about 20 s a view).
