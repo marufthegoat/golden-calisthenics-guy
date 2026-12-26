@@ -172,6 +172,15 @@ if CUT:
 if AZ<2.2:                                                                                # upper traps: one calm shadow where they dip behind the collarbone, no blotches
     tm_=np.isin(G,[gid[k+q] for k in('trap','neck','back') for q in'LR' if k+q in gid])&skin
     if tm_.any(): b_=g(np.where(tm_,MX,0),13*SC)/np.maximum(g(tm_,13*SC),1e-3); w_=np.isin(G,[gid['trapL'],gid['trapR'],gid['backL'],gid['backR']])&skin; MX=np.where(w_,np.maximum(b_,.62),MX)
+# soft shadow under the jaw: starts where the jaw really turns under and falls onto the neck, so the chin is told by shading, not by a line
+hd_=np.isin(G,[gid['headL']])&skin
+if AZ<2.2 and hd_.any():
+    zn_=g(np.where(hd_,nrm[...,2],0),4*SC)/np.maximum(g(hd_,4*SC),1e-3); un=(hd_&(zn_<-.40)).astype(np.uint8); un=cv2.morphologyEx(un,cv2.MORPH_OPEN,el(9*SC)); n_,l_,st_,_=cv2.connectedComponentsWithStats(un)
+    if n_>1:
+        k_=1+st_[1:,4].argmax()
+        if st_[k_,4]>2500*SC*SC:
+            m_=(l_==k_).astype(np.uint8); dn=int(20*SC); kr=np.zeros((2*dn+1,1),np.uint8); kr[:dn+1]=1; m2=cv2.dilate(m_,kr) if False else np.maximum.reduce([np.roll(m_,q_,0) for q_ in range(0,dn+1,3)]); m2=cv2.morphologyEx(np.pad(m2,60),cv2.MORPH_CLOSE,el(24*SC))[60:-60,60:-60]
+            sh_=np.clip((g(m2.astype(np.float32),8*SC)-.5)*5+.5,0,1)*skin; MX=MX*(1-sh_)+np.minimum(MX,.98)*sh_
 # ---- props first, then skin
 OUT,MED,INN=10*SC,7.4*SC,6.8*SC
 if os.path.basename(base)[0]=='s':                                          # standing: the cloth runs in one calm curve from waistband to hem
@@ -188,7 +197,12 @@ for q in(SQ,): edge(q,OUT)
 
 fill(SK,TON[0][1]); clip(SK); rg_=grow(sk,8)
 for t,kk in TON[1:]: fill(cont((MX>t)&rg_,2.6*SC,2.4*SC,int(1000*SC*SC),1.*SC),kk)      # first over the whole body so no seam can show through
-GS=G.copy()                                                    # front and side abs share one shaded area, so no seam between them
+GM=['head','neck','trap']+(['pec','delt'] if ABS else [])                 # face, neck and upper chest are shaded as one area, so nothing shows where they meet
+GS=G.copy()
+for k_ in GM:
+    for q_ in 'LR':
+        if k_+q_ in gid: GS[GS==gid[k_+q_]]=gid['neckL']
+GS=GS                                                                                                       # front and side abs share one shaded area, so no seam between them
 if ABS:
     for q_ in 'LR': GS[GS==gid['obl'+q_]]=gid['abs'+q_]
 for l in labs:                                                 # each muscle is shaded inside its own border, so the planes end exactly on the lines
@@ -237,6 +251,7 @@ for dy,dx in((0,3),(3,0)):
 FINE={'fore','forx','fflx','foot','sol','tib','calf','add','vm','vl','rf','ham','glut','back'}
 for a,b in sorted(adj):
     ra,rb=names[a][:-1],names[b][:-1]
+    if 'head' in(ra,rb) or 'neck' in(ra,rb): continue                                       # no lines on the neck in any view: they read as a collar
     if ABS and {ra,rb}=={'abs','obl'}: continue
     if AZ<2.2 and {ra,rb}=={'neck','pec'}: continue                                         # no lines over the top of the chest, they read as straps
     if ABS and 'back' in(ra,rb) and AZ<2.2: continue

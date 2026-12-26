@@ -219,3 +219,7 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Current inker: `mixink9.py`. The light now turns with the camera (`shoot.py`).
 - QuadriFlow refuses meshes with edges under 0.0001 units: scale up 100x and keep triangles a real size.
 - Mirror the mesh at the centre, or the spine and chest lines go jagged.
+
+## No neck line (Dec 25)
+- No lines on the neck in any view, they read as a collar. The chin is shown by a shadow on the true underside of the jaw (from the normals).
+- Face, neck and upper chest are shaded as one area, otherwise a faint seam shows where the line was.
