@@ -264,3 +264,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - `6_belly.py` now pulls anything in front of a smooth wall back to it and blends it into the chest over about 15 cm. A sudden step makes a shelf and dark blobs.
 - `skin_tone.py` paints a thin even shadow under the chest; `anime_ink.py` removes the lopsided cast one over the abs and keeps the line under the chest unbroken.
 - `HALF=50 python3 shoot.py ...` then `SC=.31` gives a quick two-view test. Always check 3/4 as well as side.
+
+## Sides (Dec 25)
+- `character/7_sides.py` runs once after `6_belly.py`, before `5_check_export.py`. The lumps by the armpits were skin that moves with the arm, bulging about 1.5 cm at chest height. Every height is now squeezed to one straight taper; the back (y > 0) is left alone so it keeps its V.
+- Fit the width with a wide average. Fitting each height on its own leaves horizontal stripes on the ribs in the side view.
+- `anime_ink.py`: the line between body and arm is one calm sweep, and the big stomach shadow has a smoother edge.

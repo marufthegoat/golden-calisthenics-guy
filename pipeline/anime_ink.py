@@ -112,7 +112,7 @@ def calmly(A,s_):                                             # smooth inside ea
     for l in np.unique(AREA[AREA>0]):
         r=AREA==l; m=r&skin; ys_,xs_=np.where(r); p=int(4*s_)+2; y0_,y1_,x0_,x1_=max(ys_.min()-p,0),ys_.max()+p,max(xs_.min()-p,0),xs_.max()+p; mm=m[y0_:y1_,x0_:x1_]; b=g(np.where(mm,A[y0_:y1_,x0_:x1_],0),s_)/np.maximum(g(mm,s_),1e-3); q=o[y0_:y1_,x0_:x1_]; rr=r[y0_:y1_,x0_:x1_]; q[rr]=b[rr]
     return o
-lum=src.astype(np.float32).mean(2); FORM=float(os.environ.get('FORM','8')); ao=calmly(AO,6*SC); lt=calmly(LT,FORM*SC); big_=calmly(LT,46*SC); lt=np.where(AREA==1002,calmly(LT,20*SC),lt); DET=float(os.environ.get('DET','.75')); dt_=lt-big_
+lum=src.astype(np.float32).mean(2); FORM=float(os.environ.get('FORM','8')); ao=calmly(AO,6*SC); lt=calmly(LT,FORM*SC); big_=calmly(LT,46*SC); lt=np.where(AREA==1002,calmly(LT,38*SC),lt); DET=float(os.environ.get('DET','.75')); dt_=lt-big_
 if ABS:                                                       # no loose dark patch right under the chest: the thin painted chest shadow does that job
     pc_=np.isin(G,[gid['pecL'],gid['pecR']]).astype(np.uint8); hh=int(170*SC); near=cv2.dilate(pc_,np.ones((hh+1,1),np.uint8),anchor=(0,hh))>0; near&=AREA==1002; n_c,cc,st_,_=cv2.connectedComponentsWithStats(((lt<.6)&(AREA==1002)).astype(np.uint8)); fixm=np.zeros((H,W),np.float32)
     for q in range(1,n_c):
@@ -223,7 +223,8 @@ for a,b in sorted(adj):
         if ABS and 'head' not in(ra,rb) and not {ra,rb}&{'fore','forx','fflx','hand','hfa','hfb','hfc','hfd','hft'} and len(PY) and q[:,1].max()<np.percentile(PY,1)+.22*np.ptp(PY): continue      # nothing drawn between the neck and the chest
         if ABS and {ra,rb}=={'delt','pec'}: q=q[q[:,1]>q[:,1].min()+.55*np.ptp(q[:,1])]        # only the lower half, by the armpit
         if len(q)<8: continue
-        q=resamp(q,2.,False); q=resamp(cv2.approxPolyDP(q.astype(np.float32).reshape(-1,1,2),4.*SC,False)[:,0].astype(float),2.,False); q=smooth(q,(34 if {ra,rb} in({'pec','abs'},{'pec'},{'pec','neck'}) else 7 if fin else 17)*SC,False); n=len(q)
+        arm_=bool({ra,rb}&{'bic','tri'} and {ra,rb}&{'obl','abs','lat'})                 # side of the body against the arm: one calm sweep
+        q=resamp(q,2.,False); q=resamp(cv2.approxPolyDP(q.astype(np.float32).reshape(-1,1,2),4.*SC,False)[:,0].astype(float),2.,False); q=smooth(q,(34 if {ra,rb} in({'pec','abs'},{'pec'},{'pec','neck'}) else 7 if fin else 42 if arm_ else 17)*SC,False); n=len(q)
         if n<14: continue
         if {ra,rb}&{'fore','forx','fflx','bic','tri'} and not {ra,rb}&{'pec','delt','lat','obl','abs','back'}:                                             # forearm lines never curl back on themselves at the elbow: cut the hooked end
             t_=np.gradient(q,axis=0); d_=t_/(np.linalg.norm(t_,axis=1,keepdims=True)+1e-9); md_=np.median(d_,0); d_=d_@(md_/(np.linalg.norm(md_)+1e-9))-.30; lo_,hi_=0,n
@@ -238,7 +239,7 @@ for a,b in sorted(adj):
         elif fin: q,dp=follow(q,5); dp=np.convolve(np.pad(dp,4,mode='edge'),np.ones(9)/9,'valid'); ww=INN*(.55+.95*np.clip(dp/.9,0,1))*np.clip(np.minimum(t/.25,(1-t)/.35),.08,1)**.7      # fingers: pressed in the gaps, lifted at the ends
         else:
             mid_=ra==rb and ra in('pec','abs','lat','trap','back','glut') or {ra,rb}<={'lat','trap','back'} and ra[:1]==rb[:1] and names[a][-1]!=names[b][-1]
-            q,dp=follow(q,10 if mid_ else 17); X=np.clip(np.round(q).astype(int),0,[W-1,H-1]); dp=dp+.45*np.clip(1-lt[X[:,1],X[:,0]]/.5,0,1)*(dp>.05)+.5*np.clip((.85-ao[X[:,1],X[:,0]])/.4,0,1); k=max(3,int((20 if mid_ else 14)*SC)); dp=np.maximum(dp,.55) if {ra,rb} in({'pec','abs'},{'pec','obl'}) and ABS else dp; dp=np.convolve(np.pad(dp,k,mode='edge'),np.ones(2*k+1)/(2*k+1),'valid')
+            q,dp=follow(q,10 if mid_ else 6 if arm_ else 17); X=np.clip(np.round(q).astype(int),0,[W-1,H-1]); dp=dp+.45*np.clip(1-lt[X[:,1],X[:,0]]/.5,0,1)*(dp>.05)+.5*np.clip((.85-ao[X[:,1],X[:,0]])/.4,0,1); k=max(3,int((20 if mid_ else 14)*SC)); dp=np.maximum(dp,.55) if {ra,rb} in({'pec','abs'},{'pec','obl'}) and ABS else dp; dp=np.maximum(dp,.42) if arm_ else dp; dp=np.convolve(np.pad(dp,k,mode='edge'),np.ones(2*k+1)/(2*k+1),'valid')
             lg_=bool({ra,rb}&{'rf','vl','vm','add','ham','glut','calf','sol','tib'}); lo_,hi_=(.34,1.15) if mid_ else (.27,1.05) if lg_ else (.16,.95); pr=np.clip((dp-lo_)/(hi_-lo_),0,1); ww=np.where(pr>0,w*(.30+1.45*pr**.85),0); ww[ww<w*.34]=0
             if ra==rb=='abs':                                        # no line down the stomach: a short stroke under the chest, a navel, the rest is shading
                 if q[0,1]>q[-1,1]: q=q[::-1].copy(); ww=ww[::-1].copy()
