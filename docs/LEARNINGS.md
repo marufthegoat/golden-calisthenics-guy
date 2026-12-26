@@ -308,3 +308,7 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Simple beats realistic for thumbnails in this niche. Final look: one flat light blue (`#a9d0f7`), near-black words (`#101418`), no hall, glow, shadow or vignette. Make it with `BG='#a9d0f7' COL='#101418' python3 thumb_a.py out.png`.
 - White words need a darker blue (`#5f9fe8`); on light blue they fade at phone size.
 - Words are now just "WON'T GROW" (`FZ=128`), centered over his head.
+
+## Flat skin (Dec 26)
+- `FLATSKIN=1` in `thumb_a.py` turns his skin into two flat tones (light and shade) with clean edges; ink lines, hair, eyes, nail and the red forearm stay. Full command for the final thumbnail: `FLATSKIN=1 FZ=128 BG='#a9d0f7' COL='#101418' python3 thumb_a.py out.png`.
+- A third, darker tone under the chin reads as an open mouth or a beard. Leave it out.
