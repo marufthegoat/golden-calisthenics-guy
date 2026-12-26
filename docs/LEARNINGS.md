@@ -303,3 +303,7 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - The split version was dropped: it looked cheap and "WILL GROW" sounds awkward. The hero shot stays.
 - Words are now one small, flat, white line at the top (Poppins Bold Italic, "THIS WON'T GROW"), no outline or 3D. Rule: the whole idea must be clear from the thumbnail alone, in one look.
 - `thumb_a.py` draws the words itself: `TXT=top|low`, `FZ` = size, `COL` = color. `thumb_words.py` is no longer needed.
+
+## Flat background (Dec 26)
+- Simple beats realistic for thumbnails in this niche. Final look: one flat light blue (`#a9d0f7`), near-black words (`#101418`), no hall, glow, shadow or vignette. Make it with `BG='#a9d0f7' COL='#101418' python3 thumb_a.py out.png`.
+- White words need a darker blue (`#5f9fe8`); on light blue they fade at phone size.

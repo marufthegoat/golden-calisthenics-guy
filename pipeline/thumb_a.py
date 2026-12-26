@@ -48,10 +48,13 @@ tm=Image.new('L',(W*2,H*2)); td=ImageDraw.Draw(tm); fz=int(os.environ.get('FZ','
 for s_,x_,y_,mw in LN: bb=f_.getbbox(s_); td.text((x_*2-((bb[0]+bb[2])/2 if TX=='top' else bb[0]),y_*2-(bb[1]+bb[3])/2),s_,255,font=f_)
 tm=np.array(tm.resize((W,H),Image.LANCZOS)).astype(np.float32)[...,None]/255; q_=g(cv2.dilate(tm[...,0],np.ones((41,41))),34)[...,None]; calm=ramp([(0,'#17376b'),(1,'#1f4c8c')],np.clip(Xk/W,0,1)); q_=np.maximum(q_,g((Yk<205)&(Xk>700),26)[...,None]) if TX=='top' else q_; q_=np.clip(q_*1.25,0,1); bg=bg*(1-q_)+calm*q_      # lamps fade out behind the words
 # ---- put him in front, lit from the same place
-near=np.interp(Xk+.35*(Yk-600),[850,1500],[1.0,.88])[...,None]; C=C*near; ih=(idx==ids.index('Hair')+1); ih=np.pad(ih,((0,0),(pd,0)))[OY:OY+H,OX:OX+W]
-er=cv2.erode(AL,cv2.getStructuringElement(2,(17,17))); inn=np.where(ih,g(AL,1.),g(er,1.)); up=np.clip(inn-g(np.roll(inn,(5,-6),(0,1)),1.5),0,1)*np.clip((Xk-1230)/160,0,1)*np.where(ih,.34,.50)*(np.where(ih,1,C.mean(2)>70)); C=C*(1-up[...,None])+hx('#dfe8f2')*up[...,None]      # thin light from the lamps, inside his ink line
+near=np.interp(Xk+.35*(Yk-600),[850,1500],[1.0,1.0 if os.environ.get('BG') else .88])[...,None]; C=C*near; ih=(idx==ids.index('Hair')+1); ih=np.pad(ih,((0,0),(pd,0)))[OY:OY+H,OX:OX+W]
+er=cv2.erode(AL,cv2.getStructuringElement(2,(17,17))); inn=np.where(ih,g(AL,1.),g(er,1.)); up=np.clip(inn-g(np.roll(inn,(5,-6),(0,1)),1.5),0,1)*(0 if os.environ.get('BG') else 1)*np.clip((Xk-1230)/160,0,1)*np.where(ih,.34,.50)*(np.where(ih,1,C.mean(2)>70)); C=C*(1-up[...,None])+hx('#dfe8f2')*up[...,None]      # thin light from the lamps, inside his ink line
 if os.environ.get('CUTOUT'): cv2.imwrite(sys.argv[1],np.dstack([np.clip(C,0,255),AL*255]).astype(np.uint8)); raise SystemExit
+FB=os.environ.get('BG','')                                      # BG='#6aa5ea' = one flat colour: no hall, glow, shadow or vignette
 halo=g(AL,22)[...,None]*(1-AL[...,None]); bg=bg*(1-.30*halo); a=AL[...,None]; out=bg*(1-a)+C*a
+if FB: out=np.ones_like(bg)*hx(FB)*(1-a)+C*a
 FLAT=(tm*(1-AL[...,None]))
-out*=np.clip(1.06-.30*(np.hypot((Xk-W/2)/W*1.5,(Yk-H/2)/H*1.3))**2.2,0,1.05)[...,None]; out=out*(1-FLAT)+hx(COL)*FLAT; out=np.clip(out,0,255).astype(np.uint8)
+if not FB: out*=np.clip(1.06-.30*(np.hypot((Xk-W/2)/W*1.5,(Yk-H/2)/H*1.3))**2.2,0,1.05)[...,None]
+out=out*(1-FLAT)+hx(COL)*FLAT; out=np.clip(out,0,255).astype(np.uint8)
 cv2.imwrite(sys.argv[1],out); sml=cv2.resize(out,(336,189),interpolation=cv2.INTER_AREA); cv2.imwrite(sys.argv[1].replace('.png','_phone.png'),sml)
