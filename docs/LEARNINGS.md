@@ -330,3 +330,5 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 ## Hair is final: leave it alone (Dec 26)
 - Three redesigns were tried (50 big locks, new 3D spikes, hand-drawn spikes with angular light). He preferred the earlier hair every time.
 - **The approved hair is the one in `Model.png`, `Front.png` and `Three quarter.png`**: messy outline, soft irregular shine. Do not redraw it unless asked, and then change one small spot at a time.
+- What was actually wrong with the hair, in his words: weird angles and directions at certain points. He wants a clear, messy anime mod cut, like the current one but more refined.
+- `pipeline/hair_locks.py` (waiting for his OK, results in `renders/hair_options/`): every spike points down and out, big and small mixed, edges slightly curved; the uneven shine is kept but stretched along the way the hair falls. Drawn on the front and 3/4 pictures only; the 3D model still has the earlier hair.
