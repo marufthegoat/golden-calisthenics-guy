@@ -228,3 +228,10 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Front facing views: a rounded chin curve centred under the eyes, face stays lit down to it, deepest brown right under it, mid brown fading down the neck. A flat shadow in one tone makes the face run into the neck.
 - Side view, or eyes hidden: the older jaw shadow is used.
 - Even two small pictures at once can run out of memory. Draw one at a time.
+
+## Anime shading from real light (Dec 25)
+- Current drawing step: `shoot.py`, then `light.py` (same arguments, adds sunlight with cast shadows and crease depth), then `anime_ink.py` in place of `mixink9.py`.
+- Recipe: few crisp shadow shapes, muscles painted softly inside them, darkest tone only in creases, thin warm glow where light meets shadow. No hand made ab, rib or chin patches.
+- Tried and dropped: only flat shapes (abs vanish, washed out), and boosting the detail into crisp shapes (patchy, greasy).
+- `DOWN=.5` gives a preview in about 17 s. Full size front view: about 95 s.
+- `mixink9.py` is the previous flatter look.
