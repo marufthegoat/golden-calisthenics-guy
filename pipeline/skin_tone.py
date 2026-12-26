@@ -18,4 +18,10 @@ red=np.clip((R/np.maximum(G,1)-1.58)/.22,0,1)*(L>95)*(L<165); o=o*(1-.28*red[...
 out=np.where(gold[...,None],o,im); hl=L[...,None]*np.array([1.22,1.0,.90],np.float32); out=np.where(hair[...,None],hl,out)      # hair glints go cool instead of gold
 sh=(idx==ids.index('Shorts')+1)&(L>25)&(L<48); out=np.where(cv2.GaussianBlur(sh.astype(np.float32),(0,0),1)[...,None]>.5,hx('#16181e'),out)      # plain cloth, no blotches
 bg=hx('#f4efe6'); out_=cv2.dilate((idx>0).astype(np.uint8),np.ones((3,3),np.uint8))==0; t=np.clip(L/ (.114*bg[0]+.587*bg[1]+.299*bg[2]),0,1)[...,None]; out=np.where(out_[...,None],hx('#dbe3e8')*t+hx('#100a06')*(1-t)*1.0,out)
+# the chest throws a short soft-ended shadow on the stomach under it
+pc=np.isin(idx,[i+1 for i,q in enumerate(ids) if 'pectoralis major' in q]); bl=np.isin(idx,[i+1 for i,q in enumerate(ids) if any(w in q.lower() for w in('rectus abdominis','abdominal','oblique','serratus'))])
+if pc.sum()>400*k*k:
+    h=int(.055*np.ptp(np.where(pc)[0])*1.7); a1=cv2.morphologyEx(pc.astype(np.uint8),cv2.MORPH_OPEN,np.ones((int(9*k)|1,)*2,np.uint8)); K=np.zeros((2*h+1,1),np.uint8); K[:h+1]=1; K=K[::-1] if 0 else K
+    s_=cv2.dilate(a1,K,anchor=(0,h)); s_=cv2.GaussianBlur(s_.astype(np.float32),(0,0),7*k); s_=np.clip((s_-.42)/.16,0,1)*bl; s_=cv2.GaussianBlur(s_,(0,0),1.6*k)*bl
+    s_=s_*np.clip((L2-92)/40,0,1)*(gold); shd=lut[np.clip(L2*.78,0,255).astype(np.uint8)]; out=out*(1-s_[...,None])+shd*s_[...,None]
 cv2.imwrite(fo,np.clip(out,0,255).astype(np.uint8))

@@ -258,3 +258,9 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - `character/6_belly.py` runs after `4_build.py` (before `5_check_export.py`). From the side the ribs stuck out almost as far as the chest and the waist caved in about 5 cm. Ribs now sit about 1 cm further back, the lower belly up to 1 cm further out, and the pits beside the arm are filled.
 - Finger lines now taper like the rest.
 - Poses for the sheets can be shot at `'res':(1320,1560)` with `SC=.36`: same look at sheet size, much faster.
+
+### Upper stomach bulge in 3/4 (Dec 25, second pass)
+- The first pass only moved the middle. The ribs either side still stuck out about 2 cm past it, because the "leave the arm alone" guard used bone weights and the ribs carry up to .36 upper-arm weight. Pick body areas by muscle label, not bone weight.
+- `6_belly.py` now pulls anything in front of a smooth wall back to it and blends it into the chest over about 15 cm. A sudden step makes a shelf and dark blobs.
+- `skin_tone.py` paints a thin even shadow under the chest; `anime_ink.py` removes the lopsided cast one over the abs and keeps the line under the chest unbroken.
+- `HALF=50 python3 shoot.py ...` then `SC=.31` gives a quick two-view test. Always check 3/4 as well as side.
