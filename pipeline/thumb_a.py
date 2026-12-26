@@ -42,7 +42,7 @@ def put(n,ed):
     w_=rd(n); a_=w_[...,3]/255; w_=w_[...,:3]/np.maximum(a_,.02)[...,None]*1.; sh=g(np.roll(a_,(22,14),(0,1)),20)[...,None]; bg=bg*(1-.72*sh)
     ol=cv2.dilate(a_,cv2.getStructuringElement(2,(2*ed+1,)*2)); ol=g(ol,.8)[...,None]; bg=bg*(1-ol)+hx('#081633')*ol                                       # same ink outline as him
     bg=bg*(1-a_[...,None])+np.clip(np.where(w_.min(2,keepdims=True)>120,w_*1.10+6,w_),0,255)*a_[...,None]
-TX=os.environ.get('TXT','top'); LN=[("THIS WON'T GROW",1262,108,1130)] if TX=='top' else [("THIS WON'T",62,800,640),("GROW",62,945,640)]      # flat words: text, x (centre or left), middle height, max width
+TX=os.environ.get('TXT','top'); LN=[("WON'T GROW",1370,112,1130)] if TX=='top' else [("THIS WON'T",62,800,640),("GROW",62,945,640)]      # flat words: text, x (centre or left), middle height, max width
 import glob; FT=os.environ.get('FONT') or [l.split(':')[0] for l in subprocess.run('fc-list',shell=True,capture_output=True,text=True).stdout.splitlines() if 'Poppins-ExtraBoldItalic' in l or 'Poppins-BoldItalic' in l][0]
 tm=Image.new('L',(W*2,H*2)); td=ImageDraw.Draw(tm); fz=int(os.environ.get('FZ','118'))*2; f_=ImageFont.truetype(FT,fz); COL=os.environ.get('COL','#ffffff')
 for s_,x_,y_,mw in LN: bb=f_.getbbox(s_); td.text((x_*2-((bb[0]+bb[2])/2 if TX=='top' else bb[0]),y_*2-(bb[1]+bb[3])/2),s_,255,font=f_)

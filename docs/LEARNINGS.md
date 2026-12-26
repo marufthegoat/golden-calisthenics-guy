@@ -307,3 +307,4 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 ## Flat background (Dec 26)
 - Simple beats realistic for thumbnails in this niche. Final look: one flat light blue (`#a9d0f7`), near-black words (`#101418`), no hall, glow, shadow or vignette. Make it with `BG='#a9d0f7' COL='#101418' python3 thumb_a.py out.png`.
 - White words need a darker blue (`#5f9fe8`); on light blue they fade at phone size.
+- Words are now just "WON'T GROW" (`FZ=128`), centered over his head.
