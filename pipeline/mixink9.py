@@ -180,7 +180,14 @@ if AZ<2.2 and hd_.any():
         k_=1+st_[1:,4].argmax()
         if st_[k_,4]>2500*SC*SC:
             m_=(l_==k_).astype(np.uint8); dn=int(20*SC); kr=np.zeros((2*dn+1,1),np.uint8); kr[:dn+1]=1; m2=cv2.dilate(m_,kr) if False else np.maximum.reduce([np.roll(m_,q_,0) for q_ in range(0,dn+1,3)]); m2=cv2.morphologyEx(np.pad(m2,60),cv2.MORPH_CLOSE,el(24*SC))[60:-60,60:-60]
-            sh_=np.clip((g(m2.astype(np.float32),8*SC)-.5)*5+.5,0,1)*skin; MX=MX*(1-sh_)+np.minimum(MX,.98)*sh_
+            ey_=np.where(eye)
+            if AZ<1.0 and len(ey_[0])>150*SC*SC:                                               # face towards us: a rounded chin, deep shadow right under it, softer shadow down the neck
+                ys_,xs_=np.where(m_>0); xa,xb=np.percentile(xs_,[.5,99.5]); cx=float(np.clip((ey_[1].min()+ey_[1].max())/2,xa+.12*(xb-xa),xb-.12*(xb-xa))); X_=np.arange(W,dtype=np.float32); hw_=.5*(xb-xa); u_=np.where(X_<cx,(cx-X_)/max(cx-xa,hw_,1),(X_-cx)/max(xb-cx,hw_,1)); yt=np.percentile(ys_,2); yb=np.percentile(ys_,99); hh=yb-yt
+                jaw=yb-.30*hh-.80*hh*np.clip(u_,0,1.25)**2.3; YY=np.mgrid[0:H,0:W][0].astype(np.float32)-jaw[None]; col=(X_>xa-14*SC)&(X_<xb+14*SC)
+                yr=np.clip((yt-10*SC*np.ones(W)),0,H-1).astype(int); face_=np.repeat(g(MX,3*SC)[yr,np.arange(W)][None],H,0); up=hd_&(YY<0)&(np.mgrid[0:H,0:W][0]>yt-10*SC)&col[None]; MX=np.where(up,np.maximum(MX,face_),MX)       # the chin itself stays as lit as the face
+                fall=lambda d:np.clip((d[None]-YY)/(7*SC),0,1)*np.clip(YY/(3*SC)+.5,0,1)*skin*col[None]
+                a_=fall((62-26*np.clip(u_,0,1)**2)*SC); MX=MX*(1-a_)+np.minimum(MX,.98)*a_; a_=fall((30-20*np.clip(u_,0,1)**2)*SC); MX=MX*(1-a_)+np.minimum(MX,.25)*a_
+            else: sh_=np.clip((g(m2.astype(np.float32),8*SC)-.5)*5+.5,0,1)*skin; MX=MX*(1-sh_)+np.minimum(MX,.98)*sh_
 # ---- props first, then skin
 OUT,MED,INN=10*SC,7.4*SC,6.8*SC
 if os.path.basename(base)[0]=='s':                                          # standing: the cloth runs in one calm curve from waistband to hem

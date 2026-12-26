@@ -223,3 +223,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 ## No neck line (Dec 25)
 - No lines on the neck in any view, they read as a collar. The chin is shown by a shadow on the true underside of the jaw (from the normals).
 - Face, neck and upper chest are shaded as one area, otherwise a faint seam shows where the line was.
+
+## Chin (Dec 25)
+- Front facing views: a rounded chin curve centred under the eyes, face stays lit down to it, deepest brown right under it, mid brown fading down the neck. A flat shadow in one tone makes the face run into the neck.
+- Side view, or eyes hidden: the older jaw shadow is used.
+- Even two small pictures at once can run out of memory. Draw one at a time.
