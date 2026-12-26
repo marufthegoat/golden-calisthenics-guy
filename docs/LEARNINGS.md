@@ -235,3 +235,9 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Tried and dropped: only flat shapes (abs vanish, washed out), and boosting the detail into crisp shapes (patchy, greasy).
 - `DOWN=.5` gives a preview in about 17 s. Full size front view: about 95 s.
 - `mixink9.py` is the previous flatter look.
+
+## Skin tone (Dec 25)
+- `skin_tone.py` runs last, after `anime_ink.py`, about 1 s per picture. It recolors the finished gold art, so gold and skin versions always match.
+- It also adds contrast to the form (abs, chin), turns the hair glints cool, removes thin hair shadows on the cheek when the eyes are visible, and cleans the shorts.
+- Pictures sit on a cool light gray so the warm skin stands out.
+- The model files and the thumbnail are still gold.
