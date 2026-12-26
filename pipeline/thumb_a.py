@@ -34,21 +34,10 @@ else: SOFT=.38
 # ---- open forearm
 KEY=('carpi','brachiorad','digitorum','pronator','palmaris','pollicis','digiti minimi','supinator'); fa=[i+1 for i,n in enumerate(ids) if 'eft' in n and 'foot' not in n and any(k in n.lower() for k in KEY)]
 M=np.isin(idx,fa)|(idx==ids.index('HandMergedL')+1); M=g(M,5)>.5; e,w=np.array(P['Llo']),np.array(P['Lhand']); ax=(w-e)/np.linalg.norm(w-e); nx=np.array([-ax[1],ax[0]]); Y,X=np.mgrid[0:hh,0:ww].astype(np.float32); s=((X-e[0])*ax[0]+(Y-e[1])*ax[1])/np.linalg.norm(w-e); r=(X-e[0])*nx[0]+(Y-e[1])*nx[1]
-bins=np.linspace(-.1,1.1,61); lo,hi=[],[]
+bins=np.linspace(-.1,1.4,76); lo,hi=[],[]
 for a,b in zip(bins,bins[1:]): q=r[M&(s>=a)&(s<b)]; lo.append(np.percentile(q,1) if len(q)>30 else np.nan); hi.append(np.percentile(q,99) if len(q)>30 else np.nan)
 c=(bins[1:]+bins[:-1])/2; ok=~np.isnan(lo); sm=lambda v:np.convolve(np.pad(np.interp(c,c[ok],np.array(v)[ok]),4,mode='edge'),np.ones(9)/9,'valid'); lo,hi=np.interp(s,c,sm(lo)),np.interp(s,c,sm(hi)); u=(r-lo)/np.maximum(hi-lo,1)            # 0..1 across, s along
-t=np.linspace(0,1,400); wob=lambda k,a:np.interp(np.clip(u,0,1),t,a*np.convolve(rng.randn(400+k),np.ones(k)/k,'valid')[:400]*np.sqrt(k))
-s0=.03+wob(40,.012)+.10*np.abs(u-.45); s1=1.0-wob(40,.010)-.10*np.abs(u-.5); ew=np.interp(s,np.linspace(-.1,1.1,300),np.convolve(rng.randn(308),np.ones(9)/9,'valid')*.02); win=M&(s>s0)&(s<s1)&(u>.07+ew)&(u<.93+ew); win=g(win,6)>.5
-if os.environ.get('NOCUT'): win[:]=False
-bump=np.zeros((hh,ww),np.float32); cuts=[0,.20,.37,.56,.74,1.]; uu=np.clip((u-.02)+.10*np.sin(s*3.2+.4)*(1-u)*u*2.2,0,.999)                                      # five long muscles, slightly S-shaped
-k=np.digitize(uu,cuts)-1; ca,cb=np.array(cuts)[np.clip(k,0,4)],np.array(cuts)[np.clip(k,0,4)+1]; v=(uu-ca)/(cb-ca)*2-1; body=np.sqrt(np.clip(1-v*v,0,1))
-fib=np.zeros((hh,ww),np.float32); N=rng.randn(520,60).astype(np.float32); N=cv2.GaussianBlur(N,(0,0),sigmaX=2.2,sigmaY=1.1); N/=N.std(); fib=cv2.remap(N,(np.clip(s,0,1)*58).astype(np.float32),(np.clip(uu,0,1)*518).astype(np.float32),cv2.INTER_CUBIC)
-form=np.clip((g(np.where(M,L,0),14)/np.maximum(g(M,14),1e-3)-95)/110,0,1); val=.20+.42*form+.36*(body-.45)-.16*np.clip(v,-1,1)+.055*fib; R_=[(0,'#2a0508'),(.18,'#5c0c12'),(.42,'#a31a1e'),(.66,'#d8332c'),(.86,'#f0664e'),(1.,'#ffa184')]
-ramp=lambda A,x:np.stack([np.interp(x,[a for a,_ in A],[hx(q)[j] for _,q in A]) for j in range(3)],-1).astype(np.float32); red=ramp(R_,np.clip(val,0,1)); ts=.70+.07*np.cos(k*2.1)+.13*(1-body)*0+.16*np.abs(v)**1.6; ten=np.clip((s-ts+.035*fib)/.07,0,1)*np.clip((body-.30)/.25,0,1)*.92; pale=ramp([(0,'#5a2a26'),(.35,'#b07a68'),(.7,'#e6c3aa'),(1,'#f8e4d0')],np.clip(val+.10,0,1)); red=red*(1-ten[...,None])+pale*ten[...,None]
-gap=np.clip((np.abs(v)-.93)/.05,0,1)*(k>=0); red=red*(1-gap[...,None]*.85)+hx('#1c0406')*gap[...,None]*.85
-di=cv2.distanceTransform(win.astype(np.uint8),2,5); do=cv2.distanceTransform((~win).astype(np.uint8),2,5); red*=np.clip(.35+di/26,0,1)[...,None]                 # the skin casts a shadow onto the muscle
-A=lambda x:np.clip(x,0,1)[...,None]; inM=g(M,1.5); far=np.clip((7.5-do)/1.4,0,1)*inM; cut_=hx('#c9805f')*(1-A(form*1.3))+hx('#ffd3b0')*A(form*1.3); o=col*(1-A(np.clip(1-(do-7)/16,0,1)*inM*SOFT))                 # a thin lit edge of skin, soft shade behind it, no sticker outline
-o=o*(1-A(far))+cut_*A(far); wa=A(g(win,.9)); o=o*(1-wa)+red*wa; lin=A(3.2-np.minimum(di,99)/1.2)*A(win.astype(float)); o=o*(1-lin)+hx('#170304')*lin; col=o
+exec(open('muscle_paint.py').read()) if not os.environ.get('NOCUT') else None
 pd=max(0,-OX); col=np.pad(col,((0,0),(pd,0),(0,0))); al=np.pad(al,((0,0),(pd,0))); PX=OX; OX=max(OX,0)
 C=col[OY:OY+H,OX:OX+W]; AL=al[OY:OY+H,OX:OX+W]; Yk,Xk=np.mgrid[0:H,0:W].astype(np.float32)
 # ---- the hall and the solid words come from rig/thumb_scene.py, shot through the same camera

@@ -346,3 +346,7 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Only the head was replaced; body, fist, forearm, words and background are pixel for pixel v50. Steps: shoot, light and ink pose TH5 at double size (`HALF=200`, `SC=1.24 HSC=.62`) as `rig/t2`, also at normal size as `rig/tn`, then `thumb_head.py`, `fist_paint.py`, `BASE=rig/tc ... thumb_a.py`.
 - `HSC` sets the hair's line scale on its own; small heads need double size or the tips go blunt.
 - From a low camera the front of the crown becomes the outline and looks smooth. 3D tufts there point at the camera and turn into horns, so the few top tufts are drawn by hand in `thumb_head.py`.
+
+## Thumbnail v52: the forearm muscle (Dec 26)
+- He said the old one looked like a sticker. Cause: a torn window with a pale rim, an outline and a drop shadow, filled with even stripes. Fix: the forearm itself is muscle from edge to edge, inside his own arm outline.
+- `pipeline/muscle_paint.py`: six muscles with their own swell and taper, red ending in points on pale tendons, four flat reds lit like his skin, his ink colour between them. Skin ends in one clean curve at the elbow and wrist. No rim, no shadow, hardly any fibre noise (it turns to grain). The old window is kept in `old_muscle_window.txt`.
