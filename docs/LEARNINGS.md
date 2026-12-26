@@ -253,3 +253,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Same thickness everywhere reads as sloppy and flat. In `anime_ink.py` each line now slides into the real groove (`FOLD`, from where the surface normals meet), gets thicker with depth and shadow, vanishes where the body is flat, and tapers at both ends.
 - Outline: thin on the lit side, heavy underneath and away from the light.
 - No line down the stomach: a short stroke under the chest, a navel, shading does the rest. The spine is broken into short strokes, and the trap V is no longer drawn.
+
+## Stomach (Dec 25)
+- `character/6_belly.py` runs after `4_build.py` (before `5_check_export.py`). From the side the ribs stuck out almost as far as the chest and the waist caved in about 5 cm. Ribs now sit about 1 cm further back, the lower belly up to 1 cm further out, and the pits beside the arm are filled.
+- Finger lines now taper like the rest.
+- Poses for the sheets can be shot at `'res':(1320,1560)` with `SC=.36`: same look at sheet size, much faster.

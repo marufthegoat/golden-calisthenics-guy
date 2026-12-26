@@ -228,7 +228,8 @@ for a,b in sorted(adj):
             if n<14: continue
         T=np.gradient(q,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; s=np.array([crease(p,t) for p,t in zip(q,T)]); k=max(3,int(26*SC)); s=np.convolve(np.pad(s,k,mode='edge'),np.ones(2*k+1)/(2*k+1),'valid'); X=np.clip(np.round(q).astype(int),0,[W-1,H-1]); dark=np.clip(1.15-MX[X[:,1],X[:,0]],0,1); dark=np.convolve(np.pad(dark,k,mode='edge'),np.ones(2*k+1)/(2*k+1),'valid')
         w=MED if not({ra,rb}&FINE) else INN; t=np.linspace(0,1,n)
-        if toe or fin: ww=np.full(n,INN*(.8 if toe else 1.)); end=np.minimum(np.clip(np.minimum(t,1-t)*n*2/(34*SC),0,1)**.8+.45,1); ww=ww*end
+        if toe: ww=np.full(n,INN*.8); end=np.minimum(np.clip(np.minimum(t,1-t)*n*2/(34*SC),0,1)**.8+.45,1); ww=ww*end
+        elif fin: q,dp=follow(q,5); dp=np.convolve(np.pad(dp,4,mode='edge'),np.ones(9)/9,'valid'); ww=INN*(.55+.95*np.clip(dp/.9,0,1))*np.clip(np.minimum(t/.25,(1-t)/.35),.08,1)**.7      # fingers: pressed in the gaps, lifted at the ends
         else:
             mid_=ra==rb and ra in('pec','abs','lat','trap','back','glut') or {ra,rb}<={'lat','trap','back'} and ra[:1]==rb[:1] and names[a][-1]!=names[b][-1]
             q,dp=follow(q,10 if mid_ else 17); X=np.clip(np.round(q).astype(int),0,[W-1,H-1]); dp=dp+.45*np.clip(1-lt[X[:,1],X[:,0]]/.5,0,1)*(dp>.05)+.5*np.clip((.85-ao[X[:,1],X[:,0]])/.4,0,1); k=max(3,int((20 if mid_ else 14)*SC)); dp=np.convolve(np.pad(dp,k,mode='edge'),np.ones(2*k+1)/(2*k+1),'valid')
