@@ -55,7 +55,7 @@ muscle(Mus([(-.24,.44),(-.08,.42),(.12,.385),(.34,.345),(.7,.27),(1.32,.31)],[(-
 muscle(Mus([(-.36,.80),(-.15,.82),(0,.835),(.22,.85),(.6,.90),(1.32,.90)],[(-.36,.09),(-.15,.135),(-.02,.165),(.20,.215),(.48,.155),(.74,.085),(1.32,.08)]),-.14,.67,1.1)
 sf_.flush(); I_=np.frombuffer(bytes(sf_.get_data()),np.uint8).reshape(BH,sf_.get_stride()//4,4)[:,:BW]; I_=cv2.resize(I_,(bx1-bx0,by1-by0),interpolation=cv2.INTER_AREA).astype(np.float32); paint_=np.zeros((hh,ww,3),np.float32); cov=np.zeros((hh,ww),np.float32); cov[by0:by1,bx0:bx1]=I_[...,3]/255; paint_[by0:by1,bx0:bx1]=I_[...,:3]
 # the skin fades into it in brush strokes, with a warm flush around, so there is no cut edge
-N=rng.randn(420,60).astype(np.float32); N=cv2.GaussianBlur(N,(0,0),sigmaX=3.,sigmaY=1.3); N/=N.std(); nz=cv2.remap(N,(np.clip(s+.2,0,1.5)*38).astype(np.float32),(np.clip(u,0,1)*410).astype(np.float32),cv2.INTER_CUBIC)
+N=rng.randn(420,60).astype(np.float32); N=cv2.GaussianBlur(N,(0,0),sigmaX=3.,sigmaY=1.3); N/=N.std(); nz=cv2.remap(N,(np.clip(s+.2,0,1.5)*26).astype(np.float32),(np.clip(u,0,1)*120).astype(np.float32),cv2.INTER_CUBIC)
 up_=fg&(s<.25)&(s>-.6)&(r<hi+4)&(r>lo-60); MM=cv2.dilate(M.astype(np.uint8),np.ones((13,13)))>0; crs=np.interp(np.mgrid[0:hh,0:ww][0],[780,812,893,956,1000,1060],[1312,1300,1269,1225,1188,1120]); AR=g((MM&fg)|up_,1.2)*np.clip((crs-8-np.mgrid[0:hh,0:ww][1])/38,0,1); W1=np.clip((1.12-s+.028*nz)/.030+.2,0,1); wa=cov*AR*W1
 sh_=np.clip(nbL/np.maximum(cv2.GaussianBlur(nbL,(0,0),60),1),.72,1.12) if 0 else 1.
 flz=g(cov*AR*(s<.35),30); flush=np.clip(flz*2.0,0,1)*(1-wa)*g((al>.9)&(L>45),2)*.22*AR; o=col*(1-flush[...,None])+(col*np.array([.60,.68,1.02],np.float32))*flush[...,None]             # warm glow on the skin round it

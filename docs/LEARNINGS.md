@@ -369,3 +369,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Skin now has four clean tones with crisp edges (`skin_brush.py`, `BRUSH=1`) instead of airbrushed shading, so it matches the inked muscle. Purer reds, near-black gaps, whiter bone, less red tint on the skin.
 - Tried and dropped: noise-feathered shade edges (looks like fur) and ink strokes on chest and shoulder (look like scratches, and he dislikes lines there). Only five short strokes on his side and rear shoulder stay.
 - Dark islands of shade read as a mouth or a bubble: lift them to the next tone.
+
+## Thumbnail v56: chain and padlock (Dec 26, his pick from five ideas; waiting for his OK)
+- Question it raises: "what's holding his forearm back?" `pipeline/chain.py` (`CHAIN=1`, on top of `BRUSH=1`) lays links round the arm in three turns so they turn away at its edges, with a contact shadow pressed into the muscle, and hangs a brass padlock below the arm on the empty blue.
+- Links must be about 69 px long to read on a phone. Turns must end on the arm's outline, not on the upper arm. Lock hangs from the middle turn so it clears his other fist.
+- Full command: `CHAIN=1 BRUSH=1 BASE=rig/tc FLATSKIN=.45 FZ=128 BG='#a9d0f7' COL='#101418' python3 thumb_a.py out.png`
