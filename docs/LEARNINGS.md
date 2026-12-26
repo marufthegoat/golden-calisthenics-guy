@@ -314,3 +314,10 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - A third, darker tone under the chin reads as an open mouth or a beard. Leave it out.
 - Fully flat skin (`FLATSKIN=1`) was rejected: it wipes out the muscle and the forearm looks stuck on. The value is now a strength from 0 to 1; the final thumbnail uses `FLATSKIN=.45`, which keeps the muscle shading and softens the smudges.
 - `lock()` in `thumb_a.py` draws a strand that joins the loose piece of hair over his eye to the fringe. It only fits this shot; in the 3D model that strand still floats.
+
+## New hands, hair and back (Dec 26)
+- Order after `8_abs.py`: `9_hands.py`, `10_hair.py`, `11_body.py`, then `5_check_export.py`.
+- Hands: the old fingers were one fused block. New ones are smooth shapes blended around the finger bones that were already there, so the rig, sliders and poses still work. Stitch the wrist by angle round the arm; Blender's bridge tool twists it. Only delete faces that belong to the arm bones, or thigh skin goes too.
+- Hair: 50 big tapered locks that all start at the crown and follow the head, letting go near the tip. Rows of separate petals look like an artichoke. Edit the list of tips in `10_hair.py`; it can be run again on its own.
+- Quick shape check: `CLAY=1 QUICK=1` with `shoot.py`, or `look2.py` for many angles at once (about 3 s each).
+- `anime_ink.py` draws hair in four flat tones from the planes of each lock, shades the back as one area, and joins the leg muscles so shadows stay clean.

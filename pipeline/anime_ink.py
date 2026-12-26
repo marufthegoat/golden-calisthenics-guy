@@ -105,21 +105,21 @@ NS/=np.maximum(np.linalg.norm(NS,axis=2,keepdims=True),1e-3); dl=NS@Ld
 LT=rd(base+'_l.png',0).astype(np.float32)/255; AO=rd(base+'_ao.png',0).astype(np.float32)/255
 aL,aR=[(G==gid[k])&(skin) for k in('absL','absR')]; bd=grow(aL,2)&grow(aR,2)&(aL|aR); ABS=bd.sum()>260*SC and min(aL.sum(),aR.sum())>9000*SC*SC
 AREA=np.zeros((H,W),int)                                      # muscles without a line between them share one shaded area
-JO={'head':1,'neck':1,'trap':1}; JO.update({'pec':1,'delt':1,'abs':2,'obl':2} if ABS else {})
-for l in labs: r=names[l][:-1]; AREA[G==l]=1000+JO[r] if r in JO else l
+JO={'head':1,'neck':1,'trap':1}; JO.update({'pec':1,'delt':1,'abs':2,'obl':2} if ABS else {}); BACK=AZ>2.2; JO.update({'trap':3,'back':3,'lat':3,'obl':3,'neck':3,'head':3} if BACK else {}); LEG={'rf':1,'vl':1,'vm':1,'add':1,'ham':2 if BACK else 1,'calf':3,'sol':3,'tib':3}
+for l in labs: r=names[l][:-1]; AREA[G==l]=1000+JO[r] if r in JO else 2000+LEG[r]*2+(names[l][-1]=='L') if r in LEG else l
 def calmly(A,s_):                                             # smooth inside each area, never across a drawn line
     o=np.zeros((H,W),np.float32)
     for l in np.unique(AREA[AREA>0]):
         r=AREA==l; m=r&skin; ys_,xs_=np.where(r); p=int(4*s_)+2; y0_,y1_,x0_,x1_=max(ys_.min()-p,0),ys_.max()+p,max(xs_.min()-p,0),xs_.max()+p; mm=m[y0_:y1_,x0_:x1_]; b=g(np.where(mm,A[y0_:y1_,x0_:x1_],0),s_)/np.maximum(g(mm,s_),1e-3); q=o[y0_:y1_,x0_:x1_]; rr=r[y0_:y1_,x0_:x1_]; q[rr]=b[rr]
     return o
-lum=src.astype(np.float32).mean(2); FORM=float(os.environ.get('FORM','8')); ao=calmly(AO,6*SC); lt=calmly(LT,FORM*SC); big_=calmly(LT,46*SC); lt=np.where(AREA==1002,calmly(LT,38*SC),lt); DET=float(os.environ.get('DET','.75')); dt_=lt-big_
+lum=src.astype(np.float32).mean(2); FORM=float(os.environ.get('FORM','8')); ao=calmly(AO,6*SC); lt=calmly(LT,FORM*SC); big_=calmly(LT,46*SC); lt=np.where(AREA==1002,calmly(LT,38*SC),lt); lt=np.where(AREA==1003,calmly(LT,26*SC),lt); lt=np.where(AREA>2000,calmly(LT,24*SC),lt); TOR=np.isin(AREA,(1002,1003)); DET=float(os.environ.get('DET','.75')); dt_=lt-big_
 if ABS:                                                       # no loose dark patch right under the chest: the thin painted chest shadow does that job
     pc_=np.isin(G,[gid['pecL'],gid['pecR']]).astype(np.uint8); hh=int(170*SC); near=cv2.dilate(pc_,np.ones((hh+1,1),np.uint8),anchor=(0,hh))>0; near&=AREA==1002; n_c,cc,st_,_=cv2.connectedComponentsWithStats(((lt<.6)&(AREA==1002)).astype(np.uint8)); fixm=np.zeros((H,W),np.float32)
     for q in range(1,n_c):
         if st_[q,4]<26000*SC*SC and near[cc==q].mean()>.6: fixm[cc==q]=1
     fixm[near&(aL|aR)&(lt<.6)]=1
     fixm=np.clip(g(cv2.dilate(fixm,np.ones((int(41*SC)|1,)*2,np.uint8)),46*SC)*1.25,0,1); lt=np.where(AREA==1002,lt*(1-fixm)+np.maximum(lt,.95)*fixm,lt); dt_=lt-big_*(1-fixm)-lt*fixm
-legs=np.isin(G,[gid[k+q] for k in('rf','vl','vm','add','ham','calf','sol','tib','glut') for q in'LR']); dt_=np.where(legs,calmly(LT,12*SC)-big_,dt_); lv=lt+np.where(AREA==1002,1.0*np.clip(calmly(LT,12*SC)-big_,-.5,0),DET*np.clip(dt_,-.3,0))                    # crisp shapes: only the big shadow and the deepest dips, nothing added on the bright side
+legs=np.isin(G,[gid[k+q] for k in('rf','vl','vm','add','ham','calf','sol','tib','glut') for q in'LR']); dt_=np.where(legs,calmly(LT,12*SC)-big_,dt_); lv=lt+np.where(TOR,1.0*np.clip(calmly(LT,12*SC)-big_,-.5,0),DET*np.clip(dt_,-.3,0))                    # crisp shapes: only the big shadow and the deepest dips, nothing added on the bright side
 MX=np.interp(lv,[-.30,0,.10,.22,.34,.60,.93,.975],[.62,.80,1.0,1.45,1.8,2.0,2.2,2.3]).astype(np.float32); MX=np.where(ao<.62,np.minimum(MX,np.interp(ao,[.40,.62],[.1,.9])),MX); OL=np.where(lt>.42,3.,0)
 # ---- props first, then skin
 OUT,MED,INN=10*SC,7.4*SC,6.8*SC
@@ -160,7 +160,7 @@ rim=(OL>2.0)&(skr>0)&~(cv2.warpAffine(skr,np.float32([[1,0,-16*SC],[0,1,12*SC]])
 S.flush(); px=np.frombuffer(S.get_data(),np.uint8).reshape(H,-1,4); im=cv2.medianBlur(px[:,:W,:3].copy(),max(3,int(9*SC)|1)); im=np.where((rim>0)[...,None],px[:,:W,:3],im).astype(np.float32); on_=g(skr,.8)[...,None]*(~eye)[...,None]; col=lambda h:np.array([int(h[i:i+2],16) for i in(5,3,1)],np.float32)
 Yl=im@np.array([.114,.587,.299],np.float32); shd=((Yl<150)&(skr>0)).astype(np.uint8); d_=cv2.distanceTransform(shd,cv2.DIST_L2,5); lit_=(skr>0)&(shd==0); near=cv2.distanceTransform((~lit_).astype(np.uint8),cv2.DIST_L2,5)
 def mixc(w,h): global im; w=(np.clip(w,0,1)[...,None])*on_; im=im*(1-w)+col(h)*w
-st=lambda x,a,b:(lambda k:k*k*(3-2*k))(np.clip((x-a)/(b-a),0,1)); fine=calmly(LT,4.5*SC); fine=np.where(AREA==1002,calmly(LT,10*SC),fine); dfin=fine-big_
+st=lambda x,a,b:(lambda k:k*k*(3-2*k))(np.clip((x-a)/(b-a),0,1)); fine=calmly(LT,4.5*SC); fine=np.where(TOR|(AREA>2000),calmly(LT,10*SC),fine); fine=np.where(AREA==1003,calmly(LT,13*SC),fine); dfin=fine-big_
 F2=np.array([-Ld[0]*.8,-Ld[1]*.2,.35]); back_=np.array([math.sin(AZ),-math.cos(AZ),0]); F2=F2+back_*.75; F2/=np.linalg.norm(F2); fl_=calmly(np.clip(nrm@F2,0,1),5*SC); flb=calmly(np.clip(nrm@F2,0,1),40*SC); dfl=fl_-flb       # a weak second light, so muscles still read inside the shadow
 S1=g(shd,1.0); L1=1-S1
 if ABS:                                                       # the stomach faces a little away from the light: bring it up to the same brightness as the chest
@@ -216,6 +216,8 @@ for a,b in sorted(adj):
     ra,rb=names[a][:-1],names[b][:-1]
     if 'head' in(ra,rb) or 'neck' in(ra,rb): continue                                       # no lines on the neck in any view: they read as a collar
     if ABS and {ra,rb}=={'abs','obl'}: continue
+    if BACK and {ra,rb}<={'trap','back','lat'} and ra!=rb: continue                        # the back is modelled now: shading shows it, no loose strokes
+    if BACK and ra==rb and ra in('trap','back'): continue
     if ABS and AZ<1.2 and 'glut' in(ra,rb) and {ra,rb}&{'obl','abs','lat'}: continue        # no stray hook at the hip
     if AZ<2.2 and {ra,rb}=={'neck','pec'}: continue                                         # no lines over the top of the chest, they read as straps
     if ABS and 'back' in(ra,rb) and AZ<2.2: continue
@@ -242,11 +244,14 @@ for a,b in sorted(adj):
         T=np.gradient(q,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; s=np.array([crease(p,t) for p,t in zip(q,T)]); k=max(3,int(26*SC)); s=np.convolve(np.pad(s,k,mode='edge'),np.ones(2*k+1)/(2*k+1),'valid'); X=np.clip(np.round(q).astype(int),0,[W-1,H-1]); dark=np.clip(1.15-MX[X[:,1],X[:,0]],0,1); dark=np.convolve(np.pad(dark,k,mode='edge'),np.ones(2*k+1)/(2*k+1),'valid')
         w=MED if not({ra,rb}&FINE) else INN; t=np.linspace(0,1,n)
         if toe: ww=np.full(n,INN*.8); end=np.minimum(np.clip(np.minimum(t,1-t)*n*2/(34*SC),0,1)**.8+.45,1); ww=ww*end
-        elif fin: q,dp=follow(q,5); dp=np.convolve(np.pad(dp,4,mode='edge'),np.ones(9)/9,'valid'); ww=INN*(.55+.95*np.clip(dp/.9,0,1))*np.clip(np.minimum(t/.25,(1-t)/.35),.08,1)**.7      # fingers: pressed in the gaps, lifted at the ends
+        elif fin: q,dp=follow(q,5); dp=np.convolve(np.pad(dp,4,mode='edge'),np.ones(9)/9,'valid'); ww=INN*(.55+.95*np.clip(dp/.9,0,1))*(np.clip((dp-.45)/.3,0,1) if 'hand' in(ra,rb) else 1)*np.clip(np.minimum(t/.25,(1-t)/.35),.08,1)**.7      # fingers: pressed in the gaps, lifted at the ends
         else:
             mid_=ra==rb and ra in('pec','abs','lat','trap','back','glut') or {ra,rb}<={'lat','trap','back'} and ra[:1]==rb[:1] and names[a][-1]!=names[b][-1]
             q,dp=follow(q,10 if mid_ else 6 if arm_ else 17); X=np.clip(np.round(q).astype(int),0,[W-1,H-1]); dp=dp+.45*np.clip(1-lt[X[:,1],X[:,0]]/.5,0,1)*(dp>.05)+.5*np.clip((.85-ao[X[:,1],X[:,0]])/.4,0,1); k=max(3,int((20 if mid_ else 14)*SC)); dp=np.maximum(dp,.55) if {ra,rb} in({'pec','abs'},{'pec','obl'}) and ABS else dp; dp=np.maximum(dp,.42) if arm_ else dp; dp=np.convolve(np.pad(dp,k,mode='edge'),np.ones(2*k+1)/(2*k+1),'valid')
             lg_=bool({ra,rb}&{'rf','vl','vm','add','ham','glut','calf','sol','tib'}); lo_,hi_=(.34,1.15) if mid_ else (.27,1.05) if lg_ else (.16,.95); pr=np.clip((dp-lo_)/(hi_-lo_),0,1); ww=np.where(pr>0,w*(.30+1.45*pr**.85),0); ww[ww<w*.34]=0
+            if ABS and {ra,rb}=={'pec','abs'}:                       # the two chest lines lift off before they meet, no bump in the middle
+                pL,pR=[grow(G==gid['pec'+k_],4) for k_ in 'LR']; yy_,xx_=np.where(pL&pR)
+                if len(xx_)>20: xm_=np.median(xx_[yy_>np.percentile(yy_,75)]); ww=ww*np.clip((np.abs(q[:,0]-xm_)-14*SC)/(90*SC),0,1)**.8
             if ra==rb=='abs':                                        # no line down the stomach: a short stroke under the chest, a navel, the rest is shading
                 if q[0,1]>q[-1,1]: q=q[::-1].copy(); ww=ww[::-1].copy()
                 fr=(q[:,1]-q[0,1])/max(np.ptp(q[:,1]),1); ww=np.where(fr<.15,np.maximum(ww,w*.8),0)
@@ -256,7 +261,7 @@ for a,b in sorted(adj):
             for i_,j_ in zip(np.where(d==1)[0],np.where(d==-1)[0]): m_=j_-i_; e_=np.arange(m_)/max(m_-1,1); ww[i_:j_]*=np.clip(np.minimum(e_/.30,(1-e_)/.38),0.04,1)**.75                            # every stroke starts thin, swells and lifts off
         on=ww>0; d=np.diff(np.r_[0,on.astype(int),0])
         for i,j in zip(np.where(d==1)[0],np.where(d==-1)[0]):
-            if (j-i)*2>(18 if toe or fin else 36 if ra==rb=='abs' else 95 if {ra,rb}<={'back','lat','trap'} else 92)*SC: stroke(q[i:j],ww[i:j])
+            if (j-i)*2>(150 if fin and 'hand' in(ra,rb) else 18 if toe or fin else 36 if ra==rb=='abs' else 95 if {ra,rb}<={'back','lat','trap'} else 92)*SC: stroke(q[i:j],ww[i:j])
 c.restore()
 for q in SK:                                                   # outline: heavy on the side away from the light and underneath, light where the light hits
     q=smooth(resamp(np.array(q,float),2.,True),3*SC); T=np.roll(q,-1,0)-np.roll(q,1,0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; ar=np.sign(np.dot(q[:,0],np.roll(q[:,1],-1))-np.dot(q[:,1],np.roll(q[:,0],-1))) or 1; No=np.stack([T[:,1],-T[:,0]],1)*ar; f_=No@np.array([.62,.78]); k=int(22*SC)+1; f_=np.convolve(np.r_[f_[-k:],f_,f_[:k]],np.ones(2*k+1)/(2*k+1),'valid'); wo=OUT*np.interp(f_,[-1,-.2,.5,1],[.62,.80,1.25,1.5]); M_=No*(wo[:,None]/2); c.set_source_rgb(*rgb(PAL['ink'])); c.set_fill_rule(1)
@@ -268,6 +273,8 @@ if eye.any():
     E=cont(eye,.8,0,30,1.2); 
     for q in E: x,y=q.mean(0); R=46*SC; rg=cairo.RadialGradient(x,y,4,x,y,R); rg.add_color_stop_rgba(0,1,1,1,.5); rg.add_color_stop_rgba(1,1,1,1,0); clip(SK); c.arc(x,y,R,0,7); c.set_source(rg); c.fill(); c.restore()
     edge(E,2.6*SC); fill(E,'eye')
-hm=holes(cv2.morphologyEx(hair.astype(np.uint8),cv2.MORPH_OPEN,el(1.5))>0,int(2600*SC*SC)); HQ=[tips(cv2.approxPolyDP(q.astype(np.float32).reshape(-1,1,2),3.6*SC,True)[:,0].astype(float),26*SC,7*SC) for q in cont(hm,.8,0,int(900*SC*SC))]
-paint(HQ,hair); clip(HQ); c.push_group(); hl=g(np.where(hair,lum,0),2*SC)/np.maximum(g(hair,2*SC),1e-3); fill(cont((hl>31)&hair,1.6*SC,2*SC,int(500*SC*SC),1.5*SC),'hair3'); c.pop_group_to_source(); c.paint_with_alpha(.2); c.restore(); edge(HQ,MED*.95,0)
+if hair.any():                                                  # three flat hair tones from the planes of each lock, a broken band of light, thin gaps between locks
+    hn=[np.where(hair,q_,0).astype(np.float32) for q_ in(nrm[...,0]*ca+nrm[...,1]*sa,nrm[...,2],nrm[...,0]*sa-nrm[...,1]*ca)]; hn=[g(q_,1.1*SC)/np.maximum(g(hair,1.1*SC),1e-3) for q_ in hn]
+    tn=-.42*hn[0]+.66*hn[1]+.50*hn[2]; sh_=g(np.where(hair,LT,0),2*SC)/np.maximum(g(hair,2*SC),1e-3); ed_=sum(np.abs(cv2.Sobel(q_,cv2.CV_32F,1,0))+np.abs(cv2.Sobel(q_,cv2.CV_32F,0,1)) for q_ in hn)
+    HQ=cont(hair,.7,1.2*SC,int(220*SC*SC),.5); fill(HQ,'#08090c'); clip(HQ); fill(cont(hair&(tn>.36),1.0*SC,1.2*SC,int(90*SC*SC),.7),'#13151b'); fill(cont(hair&(tn>.70)&(sh_>.12),1.0*SC,1.2*SC,int(70*SC*SC),.7),'#20242f'); fill(cont(hair&(tn>.90)&(sh_>.30),1.0*SC,1.2*SC,int(60*SC*SC),.7),'#404a5f'); c.restore(); edge(HQ,MED*.8,1)
 S.flush(); im=np.frombuffer(bytes(S.get_data()),np.uint8).reshape(H,W,4)[...,:3]; cv2.imwrite(out,im); print(out,'groups',len(labs),'borders',len(adj))

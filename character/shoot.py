@@ -44,7 +44,12 @@ if isinstance(cam_,dict) and 'pos' in cam_:
     from bpy_extras.object_utils import world_to_camera_view as wc; bpy.context.view_layer.update(); json.dump({b.name:[wc(sc,co,b.head)[0]*cam_['res'][0],(1-wc(sc,co,b.head)[1])*cam_['res'][1]] for b in pb},open(out+'_pts.json','w'))
 sc.render.resolution_percentage=int(__import__('os').environ.get('HALF','100')); sc.render.film_transparent=False; sc.cycles.samples=16
 def go(f): sc.render.filepath=out+f; bpy.ops.render.render(write_still=True)
-import os; out=os.path.abspath(out); go('.png')
+import os; out=os.path.abspath(out)
+if os.environ.get('CLAY'):                                                       # plain grey clay with a soft light, for checking shapes
+    m_=bpy.data.materials.new('clay'); m_.use_nodes=True; t_=m_.node_tree; t_.nodes.clear(); o_=t_.nodes.new('ShaderNodeOutputMaterial'); d_=t_.nodes.new('ShaderNodeBsdfDiffuse'); d_.inputs[0].default_value=(.55,.55,.6,1); t_.links.new(d_.outputs[0],o_.inputs[0])
+    for q_ in('Body','Shorts','Hair'): O_=bpy.data.objects[q_]; O_.data.materials.clear(); O_.data.materials.append(m_); O_.data.polygons.foreach_set('material_index',np.zeros(len(O_.data.polygons),np.int32))
+    l_=bpy.data.lights.new('k','SUN'); l_.energy=1.9; l_.angle=.3; k_=bpy.data.objects.new('k',l_); k_.rotation_euler=(co.matrix_world.to_3x3()@Vector((-.6,.7,.6)) if False else Vector((co.matrix_world.to_3x3()@Vector((-.7,.6,.6)))[:])).to_track_quat('Z','Y').to_euler(); sc.collection.objects.link(k_); sc.cycles.samples=12; sc.view_settings.view_transform='Standard'
+go('.png')
 if os.environ.get('QUICK'): raise SystemExit
 def emit(n,c=None):
     m=bpy.data.materials.new(n); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); o=t.nodes.new('ShaderNodeOutputMaterial'); e=t.nodes.new('ShaderNodeEmission'); t.links.new(e.outputs[0],o.inputs[0])
