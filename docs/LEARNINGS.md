@@ -298,3 +298,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 ## Fist (Dec 26)
 - Curling the fingers tighter in 3D barely helps from the thumb side: the hand mesh is too simple. `fist_paint.py` hand-draws the fist (folded index, thumb with joints and nail, separate fingers) over the punch shot, after `skin_tone.py` and before `thumb_a.py`. It only fits this one camera; other poses still have the simple 3D fist.
 - Order: `python3 fist_paint.py rig/th_s.png rig/th rig/thf_s.png` (same for ts and tb), then the cutouts, then `thumb_b.py` / `thumb_a.py`.
+
+## Final thumbnail choice (Dec 26)
+- The split version was dropped: it looked cheap and "WILL GROW" sounds awkward. The hero shot stays.
+- Words are now one small, flat, white line at the top (Poppins Bold Italic, "THIS WON'T GROW"), no outline or 3D. Rule: the whole idea must be clear from the thumbnail alone, in one look.
+- `thumb_a.py` draws the words itself: `TXT=top|low`, `FZ` = size, `COL` = color. `thumb_words.py` is no longer needed.
