@@ -119,7 +119,7 @@ if ABS:                                                       # no loose dark pa
         if st_[q,4]<26000*SC*SC and near[cc==q].mean()>.6: fixm[cc==q]=1
     fixm[near&(aL|aR)&(lt<.6)]=1
     fixm=np.clip(g(cv2.dilate(fixm,np.ones((int(41*SC)|1,)*2,np.uint8)),9*SC)*1.3,0,1); lt=np.where(AREA==1002,lt*(1-fixm)+np.maximum(lt,.95)*fixm,lt); dt_=lt-big_*(1-fixm)-lt*fixm
-legs=np.isin(G,[gid[k+q] for k in('rf','vl','vm','add','ham','calf','sol','tib','glut') for q in'LR']); dt_=np.where(legs,calmly(LT,12*SC)-big_,dt_); lv=lt+DET*np.clip(dt_,-.3,0)                    # crisp shapes: only the big shadow and the deepest dips, nothing added on the bright side
+legs=np.isin(G,[gid[k+q] for k in('rf','vl','vm','add','ham','calf','sol','tib','glut') for q in'LR']); dt_=np.where(legs,calmly(LT,12*SC)-big_,dt_); lv=lt+np.where(AREA==1002,1.7*np.clip(calmly(LT,5*SC)-big_,-.6,0),DET*np.clip(dt_,-.3,0))                    # crisp shapes: only the big shadow and the deepest dips, nothing added on the bright side
 MX=np.interp(lv,[-.30,0,.10,.22,.34,.60,.93,.975],[.62,.80,1.0,1.45,1.8,2.0,2.2,2.3]).astype(np.float32); MX=np.where(ao<.62,np.minimum(MX,np.interp(ao,[.40,.62],[.1,.9])),MX); OL=np.where(lt>.42,3.,0)
 # ---- props first, then skin
 OUT,MED,INN=10*SC,7.4*SC,6.8*SC
@@ -166,8 +166,11 @@ S1=g(shd,1.0); L1=1-S1
 if ABS:                                                       # the stomach faces a little away from the light: bring it up to the same brightness as the chest
     q_=lambda k_:(lambda v_:np.percentile(v_,65) if v_.size>200 else 0.)(fine[np.isin(G,[gid[k_+'L'],gid[k_+'R']])&(shd==0)&skin]); lift=float(np.clip(q_('pec')-q_('abs'),0,.13)); tw_=calmly((AREA==1002).astype(np.float32),2*SC)*g(AREA==1002,14*SC); fine=np.where(AREA==1002,fine+lift*tw_,fine); print('stomach lift',round(lift,3))
 mixc(L1*st(fine,.58,1.02)*.78,'#f9d968'); mixc(L1*st(-dfin,.02,.16)*.90,'#b87610'); mixc(L1*st(fine,.86,1.0)*st(dfin,.02,.14)*np.where(AREA==1002,.32,.75),'#fff0a6')
+if ABS:                                                       # the trunk is round: both sides roll into shade, the front stays bright
+    fc=calmly(np.clip(nrm[...,0]*sa-nrm[...,1]*ca,0,1),11*SC); rl=st(1-fc,.10,.55)*(AREA==1002); mixc(L1*rl*.80,'#b87610'); mixc(L1*st(1-fc,.38,.75)*(AREA==1002)*.55,'#8f500a')
 mixc(S1*.30,'#8f500a'); mixc(S1*st(-dfl,.02,.15)*.75,'#7a4c07'); mixc(S1*st(dfl,.015,.13)*.55,'#cf8f25'); mixc(S1*st(.93-ao,.05,.35)*.8,'#6b4105')
 mixc(S1*np.exp(-(near/(8*SC))**2)*.55,'#d4780f')
+if ABS: mixc(S1*st(1-fc,.35,.85)*(AREA==1002)*.55,'#6b4105')
 yy_=np.mgrid[0:H,0:W][0]/H; im=im*(1-(on_*np.clip((yy_-.45)/.55,0,1)[...,None]*.10))
 buf_=np.array(px); buf_[:,:W,:3]=np.clip(im,0,255).astype(np.uint8); bb_=bytearray(buf_.tobytes()); keep.append(bb_); c.save(); c.set_source_surface(cairo.ImageSurface.create_for_data(bb_,cairo.FORMAT_RGB24,W,H,buf_.shape[1]*4)); c.paint(); c.restore()
 # ---- fold depth: where the surface dips, seen from the camera. Lines follow it, press harder where it is deep and lift off where it is flat
@@ -213,6 +216,7 @@ for a,b in sorted(adj):
     ra,rb=names[a][:-1],names[b][:-1]
     if 'head' in(ra,rb) or 'neck' in(ra,rb): continue                                       # no lines on the neck in any view: they read as a collar
     if ABS and {ra,rb}=={'abs','obl'}: continue
+    if ABS and AZ<1.2 and 'glut' in(ra,rb) and {ra,rb}&{'obl','abs','lat'}: continue        # no stray hook at the hip
     if AZ<2.2 and {ra,rb}=={'neck','pec'}: continue                                         # no lines over the top of the chest, they read as straps
     if ABS and 'back' in(ra,rb) and AZ<2.2: continue
     if ABS and {ra,rb} in({'pec','trap'},{'delt','trap'},{'neck','trap'}): continue

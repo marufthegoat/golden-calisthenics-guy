@@ -274,3 +274,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - `character/8_abs.py` runs once after `7_sides.py`, before `5_check_export.py`. It wipes the old uneven dips, then sculpts soft pads for the abs and side abs plus a hint of the V. `ABS=.68` sets the strength (1 = too ripped and shiny).
 - Side abs as grooves look like gills or bare ribs. Use soft raised pads instead.
 - `anime_ink.py`: the stomach faces away from the light, so it is lifted to the chest's brightness, with weaker highlights to stay matte.
+
+## Torso depth (Dec 25)
+- The trunk was nearly flat from side to side, so shading alone could not fix the "wall" look. `8_abs.py` now also wraps the sides back by up to 2 cm, sinks the edge of the abs so they stand up as a column, and has stronger side abs and V (`ABS=1`).
+- `anime_ink.py`: both sides of the trunk roll into shade by how far they turn from the camera, and the grooves cut into the big shadow shape.
+- Send one before/after picture per change, not every sheet. The pose sheet and thumbnail in the repo are from before this change.
