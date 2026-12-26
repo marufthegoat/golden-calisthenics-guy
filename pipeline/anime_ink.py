@@ -118,8 +118,8 @@ if ABS:                                                       # no loose dark pa
     for q in range(1,n_c):
         if st_[q,4]<26000*SC*SC and near[cc==q].mean()>.6: fixm[cc==q]=1
     fixm[near&(aL|aR)&(lt<.6)]=1
-    fixm=np.clip(g(cv2.dilate(fixm,np.ones((int(41*SC)|1,)*2,np.uint8)),9*SC)*1.3,0,1); lt=np.where(AREA==1002,lt*(1-fixm)+np.maximum(lt,.95)*fixm,lt); dt_=lt-big_*(1-fixm)-lt*fixm
-legs=np.isin(G,[gid[k+q] for k in('rf','vl','vm','add','ham','calf','sol','tib','glut') for q in'LR']); dt_=np.where(legs,calmly(LT,12*SC)-big_,dt_); lv=lt+np.where(AREA==1002,1.7*np.clip(calmly(LT,5*SC)-big_,-.6,0),DET*np.clip(dt_,-.3,0))                    # crisp shapes: only the big shadow and the deepest dips, nothing added on the bright side
+    fixm=np.clip(g(cv2.dilate(fixm,np.ones((int(41*SC)|1,)*2,np.uint8)),46*SC)*1.25,0,1); lt=np.where(AREA==1002,lt*(1-fixm)+np.maximum(lt,.95)*fixm,lt); dt_=lt-big_*(1-fixm)-lt*fixm
+legs=np.isin(G,[gid[k+q] for k in('rf','vl','vm','add','ham','calf','sol','tib','glut') for q in'LR']); dt_=np.where(legs,calmly(LT,12*SC)-big_,dt_); lv=lt+np.where(AREA==1002,1.0*np.clip(calmly(LT,12*SC)-big_,-.5,0),DET*np.clip(dt_,-.3,0))                    # crisp shapes: only the big shadow and the deepest dips, nothing added on the bright side
 MX=np.interp(lv,[-.30,0,.10,.22,.34,.60,.93,.975],[.62,.80,1.0,1.45,1.8,2.0,2.2,2.3]).astype(np.float32); MX=np.where(ao<.62,np.minimum(MX,np.interp(ao,[.40,.62],[.1,.9])),MX); OL=np.where(lt>.42,3.,0)
 # ---- props first, then skin
 OUT,MED,INN=10*SC,7.4*SC,6.8*SC
@@ -160,7 +160,7 @@ rim=(OL>2.0)&(skr>0)&~(cv2.warpAffine(skr,np.float32([[1,0,-16*SC],[0,1,12*SC]])
 S.flush(); px=np.frombuffer(S.get_data(),np.uint8).reshape(H,-1,4); im=cv2.medianBlur(px[:,:W,:3].copy(),max(3,int(9*SC)|1)); im=np.where((rim>0)[...,None],px[:,:W,:3],im).astype(np.float32); on_=g(skr,.8)[...,None]*(~eye)[...,None]; col=lambda h:np.array([int(h[i:i+2],16) for i in(5,3,1)],np.float32)
 Yl=im@np.array([.114,.587,.299],np.float32); shd=((Yl<150)&(skr>0)).astype(np.uint8); d_=cv2.distanceTransform(shd,cv2.DIST_L2,5); lit_=(skr>0)&(shd==0); near=cv2.distanceTransform((~lit_).astype(np.uint8),cv2.DIST_L2,5)
 def mixc(w,h): global im; w=(np.clip(w,0,1)[...,None])*on_; im=im*(1-w)+col(h)*w
-st=lambda x,a,b:(lambda k:k*k*(3-2*k))(np.clip((x-a)/(b-a),0,1)); fine=calmly(LT,4.5*SC); dfin=fine-big_
+st=lambda x,a,b:(lambda k:k*k*(3-2*k))(np.clip((x-a)/(b-a),0,1)); fine=calmly(LT,4.5*SC); fine=np.where(AREA==1002,calmly(LT,10*SC),fine); dfin=fine-big_
 F2=np.array([-Ld[0]*.8,-Ld[1]*.2,.35]); back_=np.array([math.sin(AZ),-math.cos(AZ),0]); F2=F2+back_*.75; F2/=np.linalg.norm(F2); fl_=calmly(np.clip(nrm@F2,0,1),5*SC); flb=calmly(np.clip(nrm@F2,0,1),40*SC); dfl=fl_-flb       # a weak second light, so muscles still read inside the shadow
 S1=g(shd,1.0); L1=1-S1
 if ABS:                                                       # the stomach faces a little away from the light: bring it up to the same brightness as the chest

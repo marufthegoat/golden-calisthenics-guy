@@ -279,3 +279,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - The trunk was nearly flat from side to side, so shading alone could not fix the "wall" look. `8_abs.py` now also wraps the sides back by up to 2 cm, sinks the edge of the abs so they stand up as a column, and has stronger side abs and V (`ABS=1`).
 - `anime_ink.py`: both sides of the trunk roll into shade by how far they turn from the camera, and the grooves cut into the big shadow shape.
 - Send one before/after picture per change, not every sheet. The pose sheet and thumbnail in the repo are from before this change.
+
+## Natural abs (Dec 26)
+- Evenly spaced, mirrored, equally dark rows look stamped on. `8_abs.py` now uses soft mounds with uneven spacing, one side about 7 mm higher than the other, strongest in the middle row and fading lower down; the side abs are two broad swells. The rounded trunk stays. Strength is `ABS=1.45` on these softer shapes.
+- The abs are uneven on purpose, so `5_check_export.py` now reports a left/right mismatch of about 2.3 mm. That is expected.
+- `anime_ink.py`: stomach detail is blurred more than the rest of the body, and the shadow corner under the chest is rounded.
