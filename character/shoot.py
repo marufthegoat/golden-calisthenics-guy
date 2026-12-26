@@ -41,7 +41,11 @@ for m in bpy.data.materials:
 if isinstance(cam_,dict) and 'pos' in cam_:                                      # free camera for thumbnails: stand here, look there
     cam.type='PERSP'; cam.lens=cam_['lens']; cam.sensor_width=36; cam.sensor_fit='HORIZONTAL'; co.location=cam_['pos']; q=(Vector(cam_['look'])-Vector(cam_['pos'])).to_track_quat('-Z','Y'); co.rotation_euler=(q.to_matrix()@Matrix.Rotation(math.radians(cam_.get('roll',0)),3,'Z')).to_euler(); cam.clip_start=.01; cam.clip_end=100; sc.render.resolution_x,sc.render.resolution_y=cam_['res']
 if isinstance(cam_,dict) and 'pos' in cam_:
-    from bpy_extras.object_utils import world_to_camera_view as wc; bpy.context.view_layer.update(); json.dump({b.name:[wc(sc,co,b.head)[0]*cam_['res'][0],(1-wc(sc,co,b.head)[1])*cam_['res'][1]] for b in pb},open(out+'_pts.json','w'))
+    from bpy_extras.object_utils import world_to_camera_view as wc; bpy.context.view_layer.update(); J_={b.name:[wc(sc,co,b.head)[0]*cam_['res'][0],(1-wc(sc,co,b.head)[1])*cam_['res'][1]] for b in pb}
+    hw_=lambda n:R.matrix_world@pb[n].head; prj=lambda v:[wc(sc,co,Vector(v))[0]*cam_['res'][0],(1-wc(sc,co,Vector(v))[1])*cam_['res'][1]]
+    ax_=(hw_('Lindex1')-hw_('Llittle1')).normalized(); gc_=sum((hw_('L'+f+k) for f in('index','middle','ring','little') for k in '123'),Vector())/12; e1_=ax_.orthogonal().normalized(); e2_=ax_.cross(e1_)      # what the left fist holds: circles along the handle, for drawing a dumbbell
+    J_['_grip']={'%d'%d:{'%d'%r_:[prj(gc_+ax_*(d/1000)+(e1_*math.cos(t*math.pi/36)+e2_*math.sin(t*math.pi/36))*(r_/1000)) for t in range(72)] for r_ in(14,22,60,70,82,92)} for d in(-150,-140,-130,-120,-110,-100,-90,-80,-70,-60,-50,50,60,70,80,90,100,110,120,130,140,150)}; J_['_near']=(co.location-gc_).dot(ax_)
+    json.dump(J_,open(out+'_pts.json','w'))
 sc.render.resolution_percentage=int(__import__('os').environ.get('HALF','100')); sc.render.film_transparent=False; sc.cycles.samples=16
 def go(f): sc.render.filepath=out+f; bpy.ops.render.render(write_still=True)
 import os; out=os.path.abspath(out)

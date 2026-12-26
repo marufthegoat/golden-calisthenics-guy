@@ -355,3 +355,9 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - v52's flat stripes with a hard cuff were "still not good". He sent a Yellow Dude thumbnail as the bar. What carries it: few plump muscles, hand-drawn fibres, pale streaks gathered on the bulge, white tendons that feather into the red, bone showing between, skin that fades in with brush strokes.
 - `pipeline/muscle_paint.py` draws exactly that as tapered vector strokes at 3x size (4 muscles, 1 bone). `muscle_paint_v52.py` is the flat version.
 - v54: he wanted the red to go further up and blend into the arm. The muscles now run past the elbow into the upper arm and stop before the armpit line. Each one thins out on its own: long strokes of skin-red, then red, laid straight on the skin at different lengths, with the arm's own light over them. No mask edge. Past the elbow the fibres must carry straight on, or they bend like tentacles.
+
+## Close-up thumbnail (Dec 26)
+- Why the punch version fell short of Yellow Dude's: 72% empty background (theirs 32%), the muscle was 4% of the picture (theirs 6.5%), nothing in the picture itself said "won't grow", red on tan has little contrast. Check layout and story before polishing details.
+- `Thumbnail_closeup.png`: huge dumbbell, skinny open forearm across the frame, his face behind it. 38% empty, 5.9% red. The forearm is dark grey inside so bone and red stand out.
+- `shoot_closeup.sh` (pose `CV(-72,-52,-14,14,22)`, `ARM=1.04,.95,.70,.88` thins the forearm), then `FLAT=.8 python3 thumb_b.py out.png`. `shoot.py` now saves where the left fist grips, so props can be drawn in the hand. `look3.py` previews poses with the dumbbell sketched on.
+- The bottom right corner stays free of anything important: the video length sits there.

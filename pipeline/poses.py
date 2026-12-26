@@ -45,3 +45,8 @@ TW=float(__import__('os').environ.get('TW','0'))
 # split thumbnail: forearm straight up beside the face
 SK={'_fist':'LR','spine':[('x',4)],'chest':[('z',14),('x',4)],'neck':[('x',4)],'head':[('x',6),('z',4)],'Lup':[('x',-66),('y',-6)],'Llo':[('x',-108)],'Lhand':[('x',-2)],'_twL':TW,'Rup':[('y',8),('x',6)],'Rlo':[('x',-14)]}
 BG=dict(SK,spine=[('x',-3)],chest=[('z',14),('x',-3)],neck=[('x',0)],head=[('x',2),('z',2)])
+# close-up curl for the forearm thumbnail: upper arm forward, forearm rising across the frame, face behind it looking at the weight
+CU={'_fist':'LR','spine':[('x',5)],'chest':[('x',6),('z',10)],'neck':[('x',6)],'head':[('x',12),('z',16)],'Lclav':[('x',-2)],'Lup':[('x',-52),('y',-6)],'Llo':[('x',-78)],'Lhand':[('x',-10)],'_twL':0,'Rup':[('y',10)],'Rlo':[('x',-18)]}
+CU2=dict(CU,Llo=[('x',-100)],Lup=[('x',-40),('y',-8)])
+CU3=dict(CU,Lup=[('x',-66),('y',-4)],Llo=[('x',-70)],head=[('x',4),('z',24)])
+def CV(up,lo,tw,hx=10,hz=24,ha=-10,uy=0): return dict(CU,Lup=[('x',up),('y',uy)],Llo=[('x',lo)],Lhand=[('x',ha)],_twL=tw,chest=[('x',8),('z',4)],head=[('x',hx),('z',hz)])
