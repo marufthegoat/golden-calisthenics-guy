@@ -294,3 +294,7 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - From YouTube itself: 11 of Captain Workout's 15 most viewed videos use a before/after split; his forearm one has 3.1M views. Backgrounds are calm blue, words are 1-3 and white with a dark outline, red marks the muscle or problem. His flops use the same blue, so topic matters more than color.
 - A = `thumb_a.py` (same pose, blue hall, words together, only the muscle is red; words from `thumb_words.py`). B = `thumb_b.py` (split, same pose twice, only the arm differs).
 - `ARM=upper,elbow,forearm,wrist python3 shoot.py ...` changes the left arm's thickness (skinny .76,.74,.58,.80; big 1.06,1.04,1.26,1.10). Use the same ARM for light.py. A sharply bent elbow makes a thick forearm look like a drumstick; keep the arm nearly straight.
+
+## Fist (Dec 26)
+- Curling the fingers tighter in 3D barely helps from the thumb side: the hand mesh is too simple. `fist_paint.py` hand-draws the fist (folded index, thumb with joints and nail, separate fingers) over the punch shot, after `skin_tone.py` and before `thumb_a.py`. It only fits this one camera; other poses still have the simple 3D fist.
+- Order: `python3 fist_paint.py rig/th_s.png rig/th rig/thf_s.png` (same for ts and tb), then the cutouts, then `thumb_b.py` / `thumb_a.py`.

@@ -18,6 +18,12 @@ for b in pb:
         L=b.bone.matrix_local.to_3x3(); b.rotation_mode='QUATERNION'; b.rotation_quaternion=(L.inverted()@Q@L).to_quaternion()
 for s in 'LR':
     pb[s+'hand']['fist']=1. if s in P.get('_fist','') else float(P.get('_curl'+s,0)); pb[s+'lo']['twist']=float(P.get('_tw'+s,0))
+FIST=eval(os.environ.get('FIST','{}'))      # try finger angles without touching the model: {'index':(78,98,62),'thumb1':(x,y,z)}
+for k_,v_ in FIST.items():
+    for s in 'LR':
+        if s in P.get('_fist',''):
+            for j_,a_ in ([(k_,v_)] if k_[-1].isdigit() else [(k_+str(q+1),(v_[q],0,0)) for q in range(3)]):
+                b_=pb[s+j_]; [b_.driver_remove('rotation_euler',c) for c in range(3)]; b_.rotation_mode='XYZ'; b_.rotation_euler=[math.radians(x*(-1 if s=='R' and c else 1)) for c,x in enumerate(a_)]
 R.update_tag(); bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get()
 vs=[]
 for n in('Body','Hair'):

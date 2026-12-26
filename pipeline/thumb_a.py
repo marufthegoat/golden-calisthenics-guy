@@ -3,7 +3,7 @@ import os; BASE=os.environ.get('BASE','rig/th')      # CUTOUT=1 saves just him, 
 import cv2,json,sys,numpy as np,subprocess
 from PIL import Image,ImageDraw,ImageFont
 W,H=1920,1080; OX,OY=[int(v) for v in (sys.argv[2] if len(sys.argv)>2 else '-105,90').split(',')]
-S=cv2.imread(BASE+'_s.png').astype(np.float32); d=cv2.imread(BASE+'_id.png').astype(int); ids=json.load(open(BASE+'_ids.json')); P=json.load(open(BASE+'_pts.json')); hx=lambda h:np.array([int(h[i:i+2],16) for i in(5,3,1)],np.float32); g=lambda a,s:cv2.GaussianBlur(a.astype(np.float32),(0,0),s)
+S=cv2.imread(BASE+'f_s.png').astype(np.float32); d=cv2.imread(BASE+'_id.png').astype(int); ids=json.load(open(BASE+'_ids.json')); P=json.load(open(BASE+'_pts.json')); hx=lambda h:np.array([int(h[i:i+2],16) for i in(5,3,1)],np.float32); g=lambda a,s:cv2.GaussianBlur(a.astype(np.float32),(0,0),s)
 idx=np.round((d[...,2]-4)/8).astype(int)+32*np.round((d[...,1]-4)/8).astype(int)+1024*np.round((np.maximum(d[...,0],4)-4)/8).astype(int); idx[d.sum(2)<8]=0; hh,ww=idx.shape; L=S@np.array([.114,.587,.299],np.float32); rng=np.random.RandomState(4)
 # ---- cut him out cleanly
 fg=idx>0; sat=S.max(2)-S.min(2); eye=idx==ids.index('EyeL')+1; ink=np.clip(1-L/226,0,1); al=np.where(fg&~((L>185)&(S[...,0]>S[...,2]-4)&~cv2.dilate(eye.astype(np.uint8),np.ones((9,9))).astype(bool)),1,ink); al=np.where((sat>38)&(S[...,2]>S[...,0]),1,al).astype(np.float32); al*=cv2.dilate(fg.astype(np.uint8),np.ones((15,15)))
@@ -46,10 +46,6 @@ put('a1',6); put('a2',7)
 # ---- put him in front, lit from the same place
 near=np.interp(Xk+.35*(Yk-600),[850,1500],[1.0,.88])[...,None]; C=C*near; ih=(idx==ids.index('Hair')+1); ih=np.pad(ih,((0,0),(pd,0)))[OY:OY+H,OX:OX+W]
 er=cv2.erode(AL,cv2.getStructuringElement(2,(17,17))); inn=np.where(ih,g(AL,1.),g(er,1.)); up=np.clip(inn-g(np.roll(inn,(5,-6),(0,1)),1.5),0,1)*np.clip((Xk-1230)/160,0,1)*np.where(ih,.34,.50)*(np.where(ih,1,C.mean(2)>70)); C=C*(1-up[...,None])+hx('#dfe8f2')*up[...,None]      # thin light from the lamps, inside his ink line
-e_=g(((Xk-338)/40)**2+((Yk-222)/80)**2<1,7)*np.clip((105-C.mean(2))/40,0,1); C=C*(1-.62*e_[...,None])+hx('#8d5140')*.62*e_[...,None]                               # the curled finger: a fold, not a hole
-def crease(p,w):
-    from numpy import linspace as ls; p=np.array(p,float); t_=ls(0,1,90)[:,None]; q=(1-t_)**2*p[0]+2*t_*(1-t_)*p[1]+t_**2*p[2]; m_=np.zeros((H*2,W*2),np.uint8); [cv2.circle(m_,(int(a_*2),int(b_*2)),max(1,int(w*(np.sin(np.pi*i/89)**.7)+.5)),255,-1) for i,(a_,b_) in enumerate(q)]; m_=cv2.resize(m_,(W,H),interpolation=cv2.INTER_AREA)[...,None]/255.; C[:]=C*(1-m_)+hx('#120808')*m_
-crease([(352,158),(292,205),(322,282)],4.6); crease([(346,196),(322,222),(340,252)],3.2); crease([(405,150),(420,163),(438,164)],2.4); crease([(300,300),(318,309),(338,308)],2.2)
 if os.environ.get('CUTOUT'): cv2.imwrite(sys.argv[1],np.dstack([np.clip(C,0,255),AL*255]).astype(np.uint8)); raise SystemExit
 halo=g(AL,22)[...,None]*(1-AL[...,None]); bg=bg*(1-.30*halo); a=AL[...,None]; out=bg*(1-a)+C*a
 out*=np.clip(1.06-.30*(np.hypot((Xk-W/2)/W*1.5,(Yk-H/2)/H*1.3))**2.2,0,1.05)[...,None]; out=np.clip(out,0,255).astype(np.uint8)
