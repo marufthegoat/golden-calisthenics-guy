@@ -284,3 +284,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Evenly spaced, mirrored, equally dark rows look stamped on. `8_abs.py` now uses soft mounds with uneven spacing, one side about 7 mm higher than the other, strongest in the middle row and fading lower down; the side abs are two broad swells. The rounded trunk stays. Strength is `ABS=1.45` on these softer shapes.
 - The abs are uneven on purpose, so `5_check_export.py` now reports a left/right mismatch of about 2.3 mm. That is expected.
 - `anime_ink.py`: stomach detail is blurred more than the rest of the body, and the shadow corner under the chest is rounded.
+
+## Thumbnail scene (Dec 26)
+- Flat type on a grey glow read as lazy. `thumb_scene.py` now builds a dark training hall and solid 3D words in Blender, seen through the same camera as the character, so the ceiling lights lead to him. `thumb_tex.py` paints the word faces: GROW is muscle like the open forearm, WON'T is bone white. Colours: charcoal, bone, muscle red, skin.
+- Order (inside `rig/`): shoot + light `th`, `anime_ink`, `skin_tone`, `thumb_tex.py`, `thumb_scene.py` (about 6 min full size, `PCT=50 SPP=24` for a 1 min preview), then `thumb_forearm.py`.
+- Noise textures for muscle and bone looked like wood. Painted textures work. Keep the letters a deeper red than the forearm, or they steal the attention.

@@ -30,18 +30,24 @@ A=lambda x:np.clip(x,0,1)[...,None]; inM=g(M,1.5); far=np.clip((7.5-do)/1.4,0,1)
 o=o*(1-A(far))+cut_*A(far); wa=A(g(win,.9)); o=o*(1-wa)+red*wa; lin=A(3.2-np.minimum(di,99)/1.2)*A(win.astype(float)); o=o*(1-lin)+hx('#170304')*lin; col=o
 pd=max(0,-OX); col=np.pad(col,((0,0),(pd,0),(0,0))); al=np.pad(al,((0,0),(pd,0))); PX=OX; OX=max(OX,0)
 C=col[OY:OY+H,OX:OX+W]; AL=al[OY:OY+H,OX:OX+W]; Yk,Xk=np.mgrid[0:H,0:W].astype(np.float32)
-# ---- room: charcoal, one soft light behind him, floor-to-ceiling lines that share his vanishing point
-hd=np.array(P['head'])-[PX,OY]; V=(hd[0]-40,hd[1]-60); rad=np.hypot((Xk-V[0])/1.25,Yk-V[1]); bgk=np.exp(-(rad/560)**2)[...,None]; bg=hx('#17191d')*(1-bgk)+hx('#545a63')*bgk
-an=np.arctan2(Yk-V[1],Xk-V[0]); ray=np.interp(an,np.linspace(-np.pi,np.pi,721),np.convolve(np.pad(rng.rand(721),2,mode='wrap'),np.ones(5)/5,'valid')); bg*=(1+.34*(ray-.5)*np.clip(rad/500,0,1))[...,None]
-# ---- words on a wall in the same perspective
-f=[l.split(':')[0] for l in subprocess.run('fc-list',shell=True,capture_output=True,text=True).stdout.splitlines() if 'Anton' in l][0]
-def word(t_,h_):
-    F=ImageFont.truetype(f,h_*2); b=F.getbbox(t_); I=Image.new('L',(b[2]-b[0],b[3]-b[1])); ImageDraw.Draw(I).text((-b[0],-b[1]),t_,font=F,fill=255); return np.array(I)
-def put(t_,q_,c_,sp=0):
-    I=word(t_,420); h_,w_=I.shape; m=cv2.warpPerspective(I,cv2.getPerspectiveTransform(np.float32([[0,0],[w_,0],[w_,h_],[0,h_]]),np.float32(q_)),(W,H),flags=cv2.INTER_AREA).astype(np.float32)/255; return m,hx(c_)
-for t_,q_,c_ in(("WON'T",[(600,34),(1255,96),(1255,352),(600,412)],'#f3efe8'),('GROW',[(58,560),(905,716),(905,985),(58,1046)],'#d92f2a')):      # tall at the left, shrinking towards him: same vanishing point as the arm
-    m,cc=put(t_,q_,c_); sh=g(np.roll(m,(12,10),(0,1)),10)[...,None]; bg=bg*(1-sh*.65); x0_,x1_=q_[0][0],q_[1][0]; shade=np.interp(Xk,[x0_,x1_],[1.0,.80])[...,None]; bg=bg*(1-m[...,None])+cc*shade*m[...,None]
+# ---- the hall and the solid words come from rig/thumb_scene.py, shot through the same camera
+rd=lambda n:cv2.resize(cv2.imread('rig/ts_%s.png'%n,-1),(W,H),interpolation=cv2.INTER_AREA).astype(np.float32); b0=rd('bg')[...,:3]
+hd=np.array(P['head'])-[PX,OY]; V=(hd[0],hd[1]+120); rad=np.hypot((Xk-V[0])/1.35,Yk-V[1])
+soft=g(b0,3.2); lum=soft.mean(2,keepdims=True); bg=lum*np.array([1.06,1.0,.95],np.float32)*.80+soft*.10; bg=bg*.86+hx('#15181d')*.55                     # slightly out of focus, one cool charcoal tone
+hot=np.clip(b0-150,0,255); bg+=g(hot,26)*.55+g(hot,80)*.75; bg+=np.exp(-(rad/430)**2)[...,None]*hx('#6b7480')*.62                                  # lamps bloom, haze gathers behind him
+def put(n,ed):
+    global bg
+    w_=rd(n); a_=w_[...,3]/255; w_=w_[...,:3]/np.maximum(a_,.02)[...,None]*1.; sh=g(np.roll(a_,(22,14),(0,1)),20)[...,None]; bg=bg*(1-.72*sh)
+    ol=cv2.dilate(a_,cv2.getStructuringElement(2,(2*ed+1,)*2)); ol=g(ol,.8)[...,None]; bg=bg*(1-ol)+hx('#0b0808')*ol                                       # same ink outline as him
+    bg=bg*(1-a_[...,None])+np.clip(w_,0,255)*a_[...,None]
+put('w1',5); put('w2',6)
 # ---- put him in front, lit from the same place
-near=np.interp(Xk+.35*(Yk-600),[850,1500],[1.0,.82])[...,None]; C=C*near; halo=g(AL,22)[...,None]*(1-AL[...,None]); bg=bg*(1-.45*halo); a=AL[...,None]; out=bg*(1-a)+C*a
+near=np.interp(Xk+.35*(Yk-600),[850,1500],[1.0,.88])[...,None]; C=C*near; ih=(idx==ids.index('Hair')+1); ih=np.pad(ih,((0,0),(pd,0)))[OY:OY+H,OX:OX+W]
+er=cv2.erode(AL,cv2.getStructuringElement(2,(17,17))); inn=np.where(ih,g(AL,1.),g(er,1.)); up=np.clip(inn-g(np.roll(inn,(5,-6),(0,1)),1.5),0,1)*np.clip((Xk-1230)/160,0,1)*np.where(ih,.34,.50)*(np.where(ih,1,C.mean(2)>70)); C=C*(1-up[...,None])+hx('#dfe8f2')*up[...,None]      # thin light from the lamps, inside his ink line
+e_=g(((Xk-338)/40)**2+((Yk-222)/80)**2<1,7)*np.clip((105-C.mean(2))/40,0,1); C=C*(1-.62*e_[...,None])+hx('#8d5140')*.62*e_[...,None]                               # the curled finger: a fold, not a hole
+def crease(p,w):
+    from numpy import linspace as ls; p=np.array(p,float); t_=ls(0,1,90)[:,None]; q=(1-t_)**2*p[0]+2*t_*(1-t_)*p[1]+t_**2*p[2]; m_=np.zeros((H*2,W*2),np.uint8); [cv2.circle(m_,(int(a_*2),int(b_*2)),max(1,int(w*(np.sin(np.pi*i/89)**.7)+.5)),255,-1) for i,(a_,b_) in enumerate(q)]; m_=cv2.resize(m_,(W,H),interpolation=cv2.INTER_AREA)[...,None]/255.; C[:]=C*(1-m_)+hx('#120808')*m_
+crease([(352,158),(292,205),(322,282)],4.6); crease([(346,196),(322,222),(340,252)],3.2); crease([(405,150),(420,163),(438,164)],2.4); crease([(300,300),(318,309),(338,308)],2.2)
+halo=g(AL,22)[...,None]*(1-AL[...,None]); bg=bg*(1-.45*halo); a=AL[...,None]; out=bg*(1-a)+C*a
 out*=np.clip(1.06-.30*(np.hypot((Xk-W/2)/W*1.5,(Yk-H/2)/H*1.3))**2.2,0,1.05)[...,None]; out=np.clip(out,0,255).astype(np.uint8)
 cv2.imwrite(sys.argv[1],out); sml=cv2.resize(out,(336,189),interpolation=cv2.INTER_AREA); cv2.imwrite(sys.argv[1].replace('.png','_phone.png'),sml)
