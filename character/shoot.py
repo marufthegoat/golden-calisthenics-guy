@@ -25,6 +25,10 @@ a_=math.radians(cam_ if isinstance(cam_,(int,float)) else cam_['az'])*(1 if isin
 for m in bpy.data.materials:
     for n in(m.node_tree.nodes if m.node_tree else []):
         if n.bl_idname=='ShaderNodeVectorMath' and n.operation=='DOT_PRODUCT' and not n.inputs[1].is_linked: n.inputs[1].default_value=Matrix.Rotation(a_,3,'Z')@Vector(n.inputs[1].default_value)
+if isinstance(cam_,dict) and 'pos' in cam_:                                      # free camera for thumbnails: stand here, look there
+    cam.type='PERSP'; cam.lens=cam_['lens']; cam.sensor_width=36; cam.sensor_fit='HORIZONTAL'; co.location=cam_['pos']; q=(Vector(cam_['look'])-Vector(cam_['pos'])).to_track_quat('-Z','Y'); co.rotation_euler=(q.to_matrix()@Matrix.Rotation(math.radians(cam_.get('roll',0)),3,'Z')).to_euler(); cam.clip_start=.01; cam.clip_end=100; sc.render.resolution_x,sc.render.resolution_y=cam_['res']
+if isinstance(cam_,dict) and 'pos' in cam_:
+    from bpy_extras.object_utils import world_to_camera_view as wc; bpy.context.view_layer.update(); json.dump({b.name:[wc(sc,co,b.head)[0]*cam_['res'][0],(1-wc(sc,co,b.head)[1])*cam_['res'][1]] for b in pb},open(out+'_pts.json','w'))
 sc.render.film_transparent=False; sc.cycles.samples=16
 def go(f): sc.render.filepath=out+f; bpy.ops.render.render(write_still=True)
 import os; out=os.path.abspath(out); go('.png')

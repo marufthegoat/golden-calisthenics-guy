@@ -241,3 +241,10 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - It also adds contrast to the form (abs, chin), turns the hair glints cool, removes thin hair shadows on the cheek when the eyes are visible, and cleans the shorts.
 - Pictures sit on a cool light gray so the warm skin stands out.
 - The model files and the thumbnail are still gold.
+
+## Thumbnail v50: arm at the lens (Dec 25)
+- First thumbnail made from the rebuilt 3D character. Pose `TH5`, 14.6 mm lens about 40 cm from the forearm. Words sit on walls that shrink towards him, with the arm slashing between them.
+- Palette: charcoal, skin, off white, one red (muscle and GROW).
+- Shot settings: `shoot.py th TH5 "{'az':35,'el':0,'pos':(0.12,-0.633,1.192),'look':(-0.055,-0.216,1.418),'lens':14.6,'roll':0,'res':(2240,1260)}"`, then `light.py` with the same arguments, `SC=.62 anime_ink.py ... 35`, `skin_tone.py`, `thumb_forearm.py`.
+- `near.py` tests six cameras in a few seconds.
+- The open forearm is drawn on top (five simplified muscles), it is not exact anatomy.

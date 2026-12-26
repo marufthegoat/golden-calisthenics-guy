@@ -33,3 +33,10 @@ KW3=M({'_fist':'LR','_bar':1,'_twL':-110,'_twR':110,'_rollL':-70,'_rollR':70,'sp
  'Lth':[('x',-4),('y',-3)],'Lsn':[('x',92)],'Lft':[('x',40)]})
 
 P7=M({'_fist':'LR','Lup':[('z',6),('x',-14)],'Llo':[('x',-82)],'Lhand':[('x',-22)],'head':[('x',10)],'Lth':[('y',-4)]})      # palms up wrist curl
+
+# thumbnail: left arm up in front of the lens, body turned away behind it
+TH1={'_fist':'LR','spine':[('z',-8),('x',-4)],'chest':[('z',-14),('x',-4)],'neck':[('z',8)],'head':[('z',16),('x',6)],'Lclav':[('z',-8)],'Lup':[('x',-78),('z',-4)],'Llo':[('x',-88)],'Lhand':[('x',-14)],'_twL':0,'Rup':[('x',14),('y',14)],'Rlo':[('x',-62)],'Lth':[('x',-10),('y',-6)],'Rth':[('x',12),('y',8)]}
+TH2=dict(TH1,Lup=[('x',-62),('z',10)],Llo=[('x',-108)],_twL=-85)
+TH3={'_fist':'LR','spine':[('z',-16)],'chest':[('z',-22),('x',2)],'neck':[('z',14)],'head':[('z',22),('x',4)],'Lclav':[('z',-12)],'Lup':[('x',-74),('z',6)],'Llo':[('x',-22)],'Lhand':[('x',-10)],'_twL':-60,'Rup':[('x',30),('y',16)],'Rlo':[('x',-95)],'Lth':[('x',-14),('y',-6)],'Rth':[('x',14),('y',8)]}
+TH4=dict(TH3,Llo=[('x',-34)],Lup=[('x',-70),('z',4)],Lhand=[('x',4)],_twL=-95)
+TH5=dict(TH3,Llo=[('x',-48)],Lup=[('x',-62),('z',0)],Lhand=[('x',6)],_twL=-30)
