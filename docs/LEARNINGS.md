@@ -443,3 +443,7 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 ## Thumbnail v69: fills the frame
 - He said v68 was mostly empty space. Same drawing zoomed in 24%, "WON'T GROW" stacked in the empty corner under the arm, short curved arrow up to the forearm. Words between fist and head (layout B) still left the bottom left empty.
 - Build: v64 command with `COL='#a9d0f7'` (words invisible) to `clean.png`, then `python3 fill.py clean.png out.png A`.
+
+## Thumbnail v70: tilted and closer
+- v69 "still feels too empty". A steep diagonal arm always leaves two empty triangles, so zooming alone does not help. Tilt the whole figure 16 degrees into the punch: the space becomes one block above the arm, filled by "WON'T GROW" on one line and the arrow. Figure is 48% bigger than v68.
+- `python3 fill.py clean_tall.png out.png C`. `clean_tall.png` = v64 without words, with 90 extra rows at the bottom.
