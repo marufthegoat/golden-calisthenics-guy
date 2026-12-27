@@ -391,3 +391,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 ## v59 rejected ("way worse, go back")
 - v58 is the current forearm thumbnail again. Keep its camera, arm, fist and hair. The v59 low camera, short swollen muscle and re-posed fist were all changed at once and rejected: from now on change one thing at a time on v58.
 - Still open from before v59: he does not like the muscle fading into the skin on v58.
+
+## Thumbnail v60: no lock, solid muscle (current)
+- Lock and chain removed at his request. Same pose, fist, face, words and background as v58; only the forearm changed.
+- `muscle_solid.py` (`SOLID=1`): four closed, inked muscles that end in points at elbow and wrist. No fading, no bone, no black gap (those looked like a blade and broke up the red).
+- Command: `SOLID=1 BRUSH=1 BASE=rig/tc FLATSKIN=.45 FZ=128 BG='#a9d0f7' COL='#101418' python3 thumb_a.py out.png`
