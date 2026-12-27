@@ -33,7 +33,7 @@ def muscle(m,red0,red1,big=1.):
     for i in range(int(7*big)): v=np.clip(.50+.15*rr.randn(),.2,.8); z_=L_*.17*(.5+.8*rr.rand()); o_=(rr.rand()-.5)*.10; m.fib(md+o_-z_,md+o_+z_,v,3.6*big,LT2,.95)
     c_.restore(); q=np.linspace(a0,m.b,200); pr=np.interp(q,[a0,a0+.05,red1-.1,red1+.05,m.b],[1,1,1,.62,.45]); [stroke(q,m.U(q,v),6.4*big**.4,INK,1,tuple(pr)) for v in(-1,1)]; p0=XY(np.array([a0]),m.U(np.array([a0]),0))[0]; c_.arc(p0[0],p0[1],3.0,0,7); c_.fill()
 # deep layer, then bone, then the muscles from back to front
-q=np.linspace(.20,1.06,140); dw=np.clip((.93-q)/.30,0,1)**.7; poly(np.concatenate([XY(q,.50-.42*dw),XY(q,.54+.40*dw)[::-1]]),'#1f1a22'); [stroke(np.linspace(.90+.07*rr.rand(),1.30,20),np.full(20,v),9,'#a8252a' if os.environ.get('CHAIN') else '#cfa893',1,(0,1,1,1,1)) for v in []]
+q=np.linspace(.20,.925,140); dw=np.clip((.93-q)/.30,0,1)**.7; poly(np.concatenate([XY(q,.50-.42*dw),XY(q,.54+.40*dw)[::-1]]),'#1f1a22'); [stroke(np.linspace(.90+.07*rr.rand(),1.30,20),np.full(20,v),9,'#a8252a' if os.environ.get('CHAIN') else '#cfa893',1,(0,1,1,1,1)) for v in []]
 for i in range(0): a=.30+.35*rr.rand(); v=rr.rand(); stroke(np.linspace(a,a+.3,20),np.full(20,v),2.2,'#4a1a22' if i%2 else ('#6e0f17' if os.environ.get('CHAIN') else '#0f0c11'),.8)
 CHN=bool(os.environ.get('CHAIN'))
 if not CHN:
