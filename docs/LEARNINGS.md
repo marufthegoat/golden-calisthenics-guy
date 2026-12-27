@@ -407,3 +407,9 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - He said v61 looked like a sticker that cuts off at wrist and elbow. **Never end the red at a line.** Each muscle must taper in at its real origin (brachioradialis up into the groove on the upper arm, extensors from the outer elbow with a short pale tendon) and run on as a tendon to where it attaches.
 - Pale tendons drawn all the way over the hand look like claws. They go over the wrist, then continue under the skin of the hand as raised ridges (light on top, shade below, one thin line) to the knuckles and thumb.
 - `muscle_anatomy2.py` (`SOLID=3`), all points in picture coordinates. Command: `SOLID=3 BRUSH=1 BASE=rig/tc FLATSKIN=.45 FZ=128 BG='#a9d0f7' COL='#101418' python3 thumb_a.py out.png`
+
+## Back to v55 (Dec 26, evening): current forearm thumbnail
+- After v58-v62 he sent a screenshot of v55 and said he likes it more. v62 "takes up too much space, looks extremely unnatural and doesn't fade in nicely".
+- What to keep: red only on the forearm belly, pale tendons and bone toward the wrist, soft brush-stroke fade into the skin at the elbow. This replaces the earlier "no fading" and "cover the whole forearm" notes.
+- Any later change starts from v55 and touches one small thing at a time.
+- Command: `BRUSH=1 BASE=rig/tc FLATSKIN=.45 FZ=128 BG='#a9d0f7' COL='#101418' python3 thumb_a.py out.png` (no CHAIN, no SOLID)
