@@ -20,7 +20,7 @@ class Mus:
     def shade(m,s0,s1,v1,ln=.30): q=np.linspace(s0,s1,120); return np.concatenate([XY(q,m.U(q,-1)),XY(q,m.U(q,np.interp(q,[s0,s0+ln,s1-.10,s1],[-1,v1,v1,-1])))[::-1]])
     def fib(m,s0,s1,v,wd,k,al_=1.,prof=(0,.6,1,.6,0),bow=0.): q=np.linspace(s0,s1,40); stroke(q,m.U(q,v+bow*np.sin(np.linspace(0,np.pi,40))),wd,k,al_,prof)
 INK,RED,DK,DK2,LT,LT2,IV,IV2,IV3='#12060a','#ea2f2c','#ab121c','#64060f','#ff7563','#ffe0d4','#fff6ea','#e2c4b4','#ffffff'
-PAL=dict(red=('#ff3b1f','#b80f0c','#5e0508','#ff8258','#fff0e2','#fff1e6','#e0b09c','#ffffff'),blue=('#0f6bff','#0a35b0','#06164f','#38b6ff','#e2f8ff','#fff8ec','#a9bbd6','#ffffff'),yellow=('#ffd400','#d98a00','#6e3d00','#fff04d','#fffff0','#fff6cf','#e0c26a','#ffffff'),green=('#19d43a','#078a25','#03400f','#7dff7a','#efffe8','#e2fbdc','#8fd087','#ffffff'),purple=('#a71fff','#5c08b0','#2c0357','#d877ff','#fbeaff','#f3e2ff','#b48ae0','#ffffff'),orange=('#ff8a00','#c44a00','#5c1d00','#ffbe3d','#fff4dc','#fff0d8','#e0a868','#ffffff'))
+PAL=dict(red=('#eb5639', '#af2e1f', '#661710', '#fa9a77', '#ffe2c7', '#f6dec9', '#d3a189', '#fff2e2'),blue=('#3380c6','#1c5396','#113158','#68b0dd','#b4d8ea','#eee3d2','#b3aca4','#d9ecf2'),yellow=('#f2d332', '#c6931e', '#71510f', '#fbec82', '#fff0cf', '#f8e6c2', '#d2b176', '#fff4e4'),green=('#49c64e', '#27872f', '#164918', '#a1ea90', '#f2f0cd', '#e7e7c8', '#abb483', '#fdf4e4'),purple=('#a13ecf', '#642191', '#37104f', '#d490e0', '#fae1de', '#efd9d8', '#bd92aa', '#fef2e6'),orange=('#f58a1c', '#ba530f', '#672a07', '#ffbe64', '#ffe7c7', '#f7e0c4', '#d1a074', '#fff2e2'))
 def pal(n): global RED,DK,DK2,LT,LT2,IV,IV2,IV3; RED,DK,DK2,LT,LT2,IV,IV2,IV3=PAL[n]
 def muscle(m,red0,red1,big=1.):
     poly(m.region(red0+.25,m.b),IV); poly(m.region(red0+.30,m.b,-1,-.35),IV2)             # tendon underneath, shaded on its lower side
@@ -69,6 +69,7 @@ up_=fg&(s<.25)&(s>-.6)&(r<hi+4)&(r>lo-60); MM=cv2.dilate(M.astype(np.uint8),np.o
 sh_=np.clip(nbL/np.maximum(cv2.GaussianBlur(nbL,(0,0),60),1),.72,1.12) if 0 else 1.
 flz=g(cov*AR*(s<.35),30); flush=np.clip(flz*2.0,0,1)*(1-wa)*g((al>.9)&(L>45),2)*0.*AR; o=col*(1-flush[...,None])+(col*np.array([.60,.68,1.02],np.float32))*flush[...,None]             # warm glow on the skin round it
 Ls=g(np.where(M|up_,L,0),16)/np.maximum(g(M|up_,16),1e-3); k_=np.clip((.12-s)/.30,0,1)*.55; tone_=np.clip(Ls/165,.90,1.08)*k_+(1-k_)                                                  # near the skin it takes on the arm's own light and shade
-o=o*(1-wa[...,None])+paint_*(tone_*AR*W1)[...,None]*1.0
+lk_=((L>78)&(al>.9)&fg).astype(np.float32); sl_=np.stack([g(col[...,c_i]*lk_,9)/np.maximum(g(lk_,9),1e-3) for c_i in range(3)],-1); lt_=np.clip(sl_/hx('#f0c49c'),.42,1.04); LGT=float(os.environ.get('LGT','.85')); lt_=1-LGT*(1-lt_); lt_[g(lk_,9)<.02]=.6                 # the very light and warm shade of his arm, laid over the muscles
+o=o*(1-wa[...,None])+paint_*lt_*(AR*W1)[...,None]
 edge=np.clip(.94+.06*np.minimum(cv2.distanceTransform((al>.5).astype(np.uint8),2,5),26)/26,0,1); o=o*(1-wa[...,None])+o*(edge*wa)[...,None]                                       # the arm turns away at its edges
 db=cv2.distanceTransform((al>.5).astype(np.uint8),2,5); keepi=np.clip((95-L)/55,0,1)*(db<6)*g(M,2); keepi=np.maximum(keepi,np.clip(5.6-g(db,1.3),0,1)*(al>.02)*g(M&(s>-.1)&(s<1.2),3)); col=o*(1-keepi[...,None])+hx('#120907')*keepi[...,None]

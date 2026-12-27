@@ -425,3 +425,7 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 
 ## Thumbnail v65: vibrant, high-contrast colours
 - Same drawing as v64, only the palette (`PAL`) changed: pure bases, much darker shadow tones, near-white highlights. Blue must be a deep royal blue so it separates from the light blue background.
+
+## Thumbnail v66: calmer colours, same light as his skin
+- v65 was "too vibrant and doesn't match the lighting". Colours are now about 40% of the way from v64 to v65.
+- Anything painted on him must be multiplied by his own arm light (`lt_` in `muscle_color.py`, strength `LGT=.85`): warm shade along the lower edge, light on top. Highlights are cream, never pure white, and muscles on the shaded half get weaker highlights.
