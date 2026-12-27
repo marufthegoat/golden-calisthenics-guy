@@ -439,3 +439,7 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 
 ## Thumbnail v68: simple thin arrow
 - The big S arrow from the side of the "W" (v67) looked weird to him. The arrow now drops straight from under "WON'T" to the forearm: thin, even width, one slight twist, small head. `arrow.py` holds this version.
+
+## Thumbnail v69: fills the frame
+- He said v68 was mostly empty space. Same drawing zoomed in 24%, "WON'T GROW" stacked in the empty corner under the arm, short curved arrow up to the forearm. Words between fist and head (layout B) still left the bottom left empty.
+- Build: v64 command with `COL='#a9d0f7'` (words invisible) to `clean.png`, then `python3 fill.py clean.png out.png A`.
