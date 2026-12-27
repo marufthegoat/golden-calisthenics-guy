@@ -429,3 +429,7 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 ## Thumbnail v66: calmer colours, same light as his skin
 - v65 was "too vibrant and doesn't match the lighting". Colours are now about 40% of the way from v64 to v65.
 - Anything painted on him must be multiplied by his own arm light (`lt_` in `muscle_color.py`, strength `LGT=.85`): warm shade along the lower edge, light on top. Highlights are cream, never pure white, and muscles on the shaded half get weaker highlights.
+
+## v64 is the current forearm thumbnail (Dec 26, 8:28 pm)
+- He looked at v65 (too vibrant, wrong lighting) and v66 (calmer, lit like the skin) and went back to v64: soft anatomy-chart colours, real proportions, soft fade. `muscle_color.py` is the v64 version again; the v66 one is kept as `muscle_color_v66.py`.
+- Command: `SOLID=4 BRUSH=1 BASE=rig/tc FLATSKIN=.45 FZ=128 BG='#a9d0f7' COL='#101418' python3 thumb_a.py out.png`

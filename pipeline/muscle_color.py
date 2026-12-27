@@ -20,7 +20,7 @@ class Mus:
     def shade(m,s0,s1,v1,ln=.30): q=np.linspace(s0,s1,120); return np.concatenate([XY(q,m.U(q,-1)),XY(q,m.U(q,np.interp(q,[s0,s0+ln,s1-.10,s1],[-1,v1,v1,-1])))[::-1]])
     def fib(m,s0,s1,v,wd,k,al_=1.,prof=(0,.6,1,.6,0),bow=0.): q=np.linspace(s0,s1,40); stroke(q,m.U(q,v+bow*np.sin(np.linspace(0,np.pi,40))),wd,k,al_,prof)
 INK,RED,DK,DK2,LT,LT2,IV,IV2,IV3='#12060a','#ea2f2c','#ab121c','#64060f','#ff7563','#ffe0d4','#fff6ea','#e2c4b4','#ffffff'
-PAL=dict(red=('#eb5639', '#af2e1f', '#661710', '#fa9a77', '#ffe2c7', '#f6dec9', '#d3a189', '#fff2e2'),blue=('#3380c6','#1c5396','#113158','#68b0dd','#b4d8ea','#eee3d2','#b3aca4','#d9ecf2'),yellow=('#f2d332', '#c6931e', '#71510f', '#fbec82', '#fff0cf', '#f8e6c2', '#d2b176', '#fff4e4'),green=('#49c64e', '#27872f', '#164918', '#a1ea90', '#f2f0cd', '#e7e7c8', '#abb483', '#fdf4e4'),purple=('#a13ecf', '#642191', '#37104f', '#d490e0', '#fae1de', '#efd9d8', '#bd92aa', '#fef2e6'),orange=('#f58a1c', '#ba530f', '#672a07', '#ffbe64', '#ffe7c7', '#f7e0c4', '#d1a074', '#fff2e2'))
+PAL=dict(red=('#dd6a4b','#a8442c','#6b2415','#f59a7e','#ffd9c8','#f6d3c6','#d9a08e','#ffeee6'),blue=('#3f93c9','#22679a','#143f61','#86c5e8','#d8f1ff','#f3efe6','#9db9c8','#f0faff'),yellow=('#e8d257','#b89a34','#73601a','#f8ea9c','#fffbd8','#fbf0bd','#d8c478','#fffdee'),green=('#6cbb5c','#3f8436','#234f1e','#a5dd96','#e2fbd8','#d3efc9','#97c489','#f2fdee'),purple=('#9c55ad','#6a337a','#3f1a4a','#c78fd4','#f3dcfb','#e6cdee','#b48cc4','#faf0fd'),orange=('#ee8a30','#b3591a','#6f330c','#ffb56b','#ffe8cc','#f8dcbd','#d6a172','#fff3e4'))
 def pal(n): global RED,DK,DK2,LT,LT2,IV,IV2,IV3; RED,DK,DK2,LT,LT2,IV,IV2,IV3=PAL[n]
 def muscle(m,red0,red1,big=1.):
     poly(m.region(red0+.25,m.b),IV); poly(m.region(red0+.30,m.b,-1,-.35),IV2)             # tendon underneath, shaded on its lower side
@@ -68,8 +68,7 @@ N=rng.randn(420,60).astype(np.float32); N=cv2.GaussianBlur(N,(0,0),sigmaX=3.,sig
 up_=fg&(s<.25)&(s>-.6)&(r<hi+4)&(r>lo-60); MM=cv2.dilate(M.astype(np.uint8),np.ones((13,13)))>0; crs=np.interp(np.mgrid[0:hh,0:ww][0],[780,812,893,956,1000,1060],[1312,1300,1269,1225,1188,1120]); AR=g((MM&fg)|up_,1.2)*np.clip((crs-8-np.mgrid[0:hh,0:ww][1])/38,0,1); W1=np.clip((1.12-s+.028*nz)/.030+.2,0,1); wa=cov*AR*W1
 sh_=np.clip(nbL/np.maximum(cv2.GaussianBlur(nbL,(0,0),60),1),.72,1.12) if 0 else 1.
 flz=g(cov*AR*(s<.35),30); flush=np.clip(flz*2.0,0,1)*(1-wa)*g((al>.9)&(L>45),2)*0.*AR; o=col*(1-flush[...,None])+(col*np.array([.60,.68,1.02],np.float32))*flush[...,None]             # warm glow on the skin round it
-Ls=g(np.where(M|up_,L,0),16)/np.maximum(g(M|up_,16),1e-3); k_=np.clip((.12-s)/.30,0,1)*.55; tone_=np.clip(Ls/165,.90,1.08)*k_+(1-k_)                                                  # near the skin it takes on the arm's own light and shade
-lk_=((L>78)&(al>.9)&fg).astype(np.float32); sl_=np.stack([g(col[...,c_i]*lk_,9)/np.maximum(g(lk_,9),1e-3) for c_i in range(3)],-1); lt_=np.clip(sl_/hx('#f0c49c'),.42,1.04); LGT=float(os.environ.get('LGT','.85')); lt_=1-LGT*(1-lt_); lt_[g(lk_,9)<.02]=.6                 # the very light and warm shade of his arm, laid over the muscles
-o=o*(1-wa[...,None])+paint_*lt_*(AR*W1)[...,None]
-edge=np.clip(.94+.06*np.minimum(cv2.distanceTransform((al>.5).astype(np.uint8),2,5),26)/26,0,1); o=o*(1-wa[...,None])+o*(edge*wa)[...,None]                                       # the arm turns away at its edges
+Ls=g(np.where(M|up_,L,0),16)/np.maximum(g(M|up_,16),1e-3); k_=np.clip((.12-s)/.30,0,1)*.55; tone_=np.clip(Ls/165,.70,1.08)*k_+(1-k_)                                                  # near the skin it takes on the arm's own light and shade
+o=o*(1-wa[...,None])+paint_*(tone_*AR*W1)[...,None]*1.0
+edge=np.clip(.84+.16*np.minimum(cv2.distanceTransform((al>.5).astype(np.uint8),2,5),26)/26,0,1); o=o*(1-wa[...,None])+o*(edge*wa)[...,None]                                       # the arm turns away at its edges
 db=cv2.distanceTransform((al>.5).astype(np.uint8),2,5); keepi=np.clip((95-L)/55,0,1)*(db<6)*g(M,2); keepi=np.maximum(keepi,np.clip(5.6-g(db,1.3),0,1)*(al>.02)*g(M&(s>-.1)&(s<1.2),3)); col=o*(1-keepi[...,None])+hx('#120907')*keepi[...,None]
