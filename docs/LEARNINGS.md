@@ -413,3 +413,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - What to keep: red only on the forearm belly, pale tendons and bone toward the wrist, soft brush-stroke fade into the skin at the elbow. This replaces the earlier "no fading" and "cover the whole forearm" notes.
 - Any later change starts from v55 and touches one small thing at a time.
 - Command: `BRUSH=1 BASE=rig/tc FLATSKIN=.45 FZ=128 BG='#a9d0f7' COL='#101418' python3 thumb_a.py out.png` (no CHAIN, no SOLID)
+
+## Thumbnail v63: colour-coded muscles (test, waiting for his OK; v55 is still the plain red one)
+- v55 with its soft fade; each muscle has its own colour as in his anatomy chart: brachioradialis red-orange, extensor carpi radialis blue, extensor digitorum yellow, extensor digiti minimi green, extensor carpi ulnaris purple, anconeus orange. Bone and black gap removed.
+- A blue tendon looks like the background showing through; keep tendons ivory.
+- `SOLID=4` in the v55 command. The same palettes (`PAL` in `muscle_color.py`) can light up one muscle at a time in the video.
