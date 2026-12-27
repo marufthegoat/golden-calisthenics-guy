@@ -396,3 +396,9 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Lock and chain removed at his request. Same pose, fist, face, words and background as v58; only the forearm changed.
 - `muscle_solid.py` (`SOLID=1`): four closed, inked muscles that end in points at elbow and wrist. No fading, no bone, no black gap (those looked like a blade and broke up the red).
 - Command: `SOLID=1 BRUSH=1 BASE=rig/tc FLATSKIN=.45 FZ=128 BG='#a9d0f7' COL='#101418' python3 thumb_a.py out.png`
+
+## Thumbnail v61: real forearm anatomy (current)
+- He said v60's four strips were not accurate and did not cover the whole forearm, and sent two anatomy pictures. Never invent muscle strips: look up which muscle faces the camera in the shot's id map (`rig/tc_id.png`, names in `tc_ids.json`).
+- From this camera (thumb side): brachioradialis on top, extensor carpi radialis longus and brevis below it, extensor digitorum along the lower edge, anconeus at the elbow, flexors along the upper edge, the two thumb muscles crossing the tendons near the wrist.
+- `muscle_anatomy.py` (`SOLID=2`): neighbouring muscles share one border curve, so there are no gaps. Red starts exactly at the elbow crease and ends in pale tendons at the wrist. Clean inked edges, no fading.
+- Command: `SOLID=2 BRUSH=1 BASE=rig/tc FLATSKIN=.45 FZ=128 BG='#a9d0f7' COL='#101418' python3 thumb_a.py out.png`
