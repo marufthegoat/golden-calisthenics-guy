@@ -402,3 +402,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - From this camera (thumb side): brachioradialis on top, extensor carpi radialis longus and brevis below it, extensor digitorum along the lower edge, anconeus at the elbow, flexors along the upper edge, the two thumb muscles crossing the tendons near the wrist.
 - `muscle_anatomy.py` (`SOLID=2`): neighbouring muscles share one border curve, so there are no gaps. Red starts exactly at the elbow crease and ends in pale tendons at the wrist. Clean inked edges, no fading.
 - Command: `SOLID=2 BRUSH=1 BASE=rig/tc FLATSKIN=.45 FZ=128 BG='#a9d0f7' COL='#101418' python3 thumb_a.py out.png`
+
+## Thumbnail v62: muscles that connect at both ends (current)
+- He said v61 looked like a sticker that cuts off at wrist and elbow. **Never end the red at a line.** Each muscle must taper in at its real origin (brachioradialis up into the groove on the upper arm, extensors from the outer elbow with a short pale tendon) and run on as a tendon to where it attaches.
+- Pale tendons drawn all the way over the hand look like claws. They go over the wrist, then continue under the skin of the hand as raised ridges (light on top, shade below, one thin line) to the knuckles and thumb.
+- `muscle_anatomy2.py` (`SOLID=3`), all points in picture coordinates. Command: `SOLID=3 BRUSH=1 BASE=rig/tc FLATSKIN=.45 FZ=128 BG='#a9d0f7' COL='#101418' python3 thumb_a.py out.png`
