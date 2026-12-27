@@ -433,3 +433,6 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 ## v64 is the current forearm thumbnail (Dec 26, 8:28 pm)
 - He looked at v65 (too vibrant, wrong lighting) and v66 (calmer, lit like the skin) and went back to v64: soft anatomy-chart colours, real proportions, soft fade. `muscle_color.py` is the v64 version again; the v66 one is kept as `muscle_color_v66.py`.
 - Command: `SOLID=4 BRUSH=1 BASE=rig/tc FLATSKIN=.45 FZ=128 BG='#a9d0f7' COL='#101418' python3 thumb_a.py out.png`
+
+## Thumbnail v67: arrow from the words to the forearm
+- v64 plus `python3 arrow.py Thumbnail_v64.png Thumbnail_v67.png`. S-curve in the same near-black as the words, thin at the "W", thick at the head, landing straight down on the red muscle without touching the arm. A plain C-curve slid along the arm and looked like it pointed past it.
