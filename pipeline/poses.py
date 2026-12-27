@@ -50,3 +50,5 @@ CU={'_fist':'LR','spine':[('x',5)],'chest':[('x',6),('z',10)],'neck':[('x',6)],'
 CU2=dict(CU,Llo=[('x',-100)],Lup=[('x',-40),('y',-8)])
 CU3=dict(CU,Lup=[('x',-66),('y',-4)],Llo=[('x',-70)],head=[('x',4),('z',24)])
 def CV(up,lo,tw,hx=10,hz=24,ha=-10,uy=0): return dict(CU,Lup=[('x',up),('y',uy)],Llo=[('x',lo)],Lhand=[('x',ha)],_twL=tw,chest=[('x',8),('z',4)],head=[('x',hx),('z',hz)])
+# punch variants for the chained forearm: same punch, arm a little more across the lens so the forearm is the big shape
+def PU(up=-62,lo=-48,ha=6,tw=-30,cl=-12,hz=22,hx=4,uz=0,ch=-22): return dict(TH3,Llo=[('x',lo)],Lup=[('x',up),('z',uz)],Lhand=[('x',ha)],_twL=tw,Lclav=[('z',cl)],head=[('z',hz),('x',hx)],chest=[('z',ch),('x',2)])

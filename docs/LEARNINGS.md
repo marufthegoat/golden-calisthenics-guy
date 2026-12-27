@@ -380,3 +380,10 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - v56 and v57 were painted flat on top and he said they looked like a PNG or a cutout. **Any prop that touches him must be built in 3D, in his pose, with his camera, light and ink. Never paint props on in 2D.**
 - `character/chain3d.py c3`: measures his forearm, builds a new muscle surface (seven strands, bulge `SW` between two turns, pinch `PN` under them, bends along the upper arm past the elbow), wraps real links round it, adds a lock, and renders light, ids, normals, depth and arm coordinates (45 s). Settings through `PRM="{...}"`.
 - `pipeline/chain_ink.py` turns those into his style: few clean tones, streaks that run along the muscle, ink from overlaps and creases, thicker on the dark side. Run with the same command as v56 (`CHAIN=1 BRUSH=1 ...`).
+
+## Thumbnail v59: solid muscle, new angle, real fist
+- No fading between muscle and skin. The muscle is its own closed 3D shape with an outline, ending in a rounded belly at the elbow and one pale pointed tendon at the wrist. A straight or white cuff at the wrist looks like a boxing glove; ragged tips look like torn cloth.
+- Few fat muscles beat many thin strands. Muscle bulges between two chain turns; the lock sits near the wrist so it doesn't hide the bulge.
+- Camera is low and close to the fist. Stop the muscle just short of the elbow so real upper-arm skin shows behind it, otherwise it looks like a flared sleeve.
+- Fist: forearm twist -112, palm shortened (HS=.86), thumb over the fingers (FIST, FISTS=L). Automatic ink loses finger lines, so handline.py gives the true finger edges and the final lines are smooth tapered strokes (STK in thumb_c.py).
+- Build: `. v59_env.sh`; `chain3d_b.py d3` (1 min); `handline.py hl`; `v59_body.sh` (3 min); `thumb_c.py out.png` (5 s).

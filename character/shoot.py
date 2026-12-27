@@ -10,6 +10,7 @@ if ARM!=[1,1,1,1]:
     for k_,(a_,b_,X_,Y_) in enumerate(((p0,p1,[0,.25,.6,1],[1,ARM[0],ARM[0],ARM[1]]),(p1,p2,[0,.12,.40,.68,.95,1.1],[ARM[1],ARM[1]*.55+ARM[2]*.45,ARM[2],(ARM[2]*1.2+ARM[3]*.8)/2,ARM[3],1]))):
         u_=b_-a_; l_=np.linalg.norm(u_); u_=u_/l_; t_=(V-a_)@u_; r_=V-a_-t_[:,None]*u_; O_+=w_[:,k_,None]*r_*(np.interp(t_/l_,X_,Y_)-1)[:,None]
     B_.data.vertices.foreach_set('co',(V+O_).ravel()); B_.data.update()
+exec(open('cutarm.py').read())
 # poses are plain "turn this joint about x/y/z" lists, straight onto the skeleton
 for b in pb:
     if b.name in P and isinstance(P[b.name],list):
@@ -21,9 +22,10 @@ for s in 'LR':
 FIST=eval(os.environ.get('FIST','{}'))      # try finger angles without touching the model: {'index':(78,98,62),'thumb1':(x,y,z)}
 for k_,v_ in FIST.items():
     for s in 'LR':
-        if s in P.get('_fist',''):
+        if s in P.get('_fist','') and s in os.environ.get('FISTS','LR'):
             for j_,a_ in ([(k_,v_)] if k_[-1].isdigit() else [(k_+str(q+1),(v_[q],0,0)) for q in range(3)]):
                 b_=pb[s+j_]; [b_.driver_remove('rotation_euler',c) for c in range(3)]; b_.rotation_mode='XYZ'; b_.rotation_euler=[math.radians(x*(-1 if s=='R' and c else 1)) for c,x in enumerate(a_)]
+HS=float(os.environ.get('HS','1')); pb['Lhand'].scale=(1,HS,1)      # shorter palm
 R.update_tag(); bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get()
 vs=[]
 for n in('Body','Hair'):
