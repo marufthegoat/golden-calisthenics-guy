@@ -418,3 +418,7 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - v55 with its soft fade; each muscle has its own colour as in his anatomy chart: brachioradialis red-orange, extensor carpi radialis blue, extensor digitorum yellow, extensor digiti minimi green, extensor carpi ulnaris purple, anconeus orange. Bone and black gap removed.
 - A blue tendon looks like the background showing through; keep tendons ivory.
 - `SOLID=4` in the v55 command. The same palettes (`PAL` in `muscle_color.py`) can light up one muscle at a time in the video.
+
+## Thumbnail v64: colour-coded, real proportions
+- He noticed v63's muscles were evened out so each colour would show. Sizes now follow the model's visible widths from this camera (thumb side, upper forearm): brachioradialis about 45-55%, extensor carpi radialis (both) about 40%, the rest thin along the lower edge. Do not widen a muscle just to show its colour.
+- `B0..B5` borders in `muscle_color.py` history: neighbouring muscles share a border, so no gaps. `SOLID=4`.
