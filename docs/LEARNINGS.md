@@ -436,3 +436,6 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 
 ## Thumbnail v67: arrow from the words to the forearm
 - v64 plus `python3 arrow.py Thumbnail_v64.png Thumbnail_v67.png`. S-curve in the same near-black as the words, thin at the "W", thick at the head, landing straight down on the red muscle without touching the arm. A plain C-curve slid along the arm and looked like it pointed past it.
+
+## Thumbnail v68: simple thin arrow
+- The big S arrow from the side of the "W" (v67) looked weird to him. The arrow now drops straight from under "WON'T" to the forearm: thin, even width, one slight twist, small head. `arrow.py` holds this version.
