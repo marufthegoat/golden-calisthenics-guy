@@ -450,3 +450,8 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 
 ## v69 is the current thumbnail again (Dec 27)
 - He said v69 "still feels too empty" as a comment, not a request; v70 (tilted, closer) was not asked for and he had it undone. A comment on how something feels is not an instruction to change it: answer it, and wait for him to ask.
+
+## Thumbnail v71: tape measure round the forearm
+- He picked the tape measure to fill the space above the arm on v69 and wanted it done properly. Nothing else on v69 changed.
+- `character/tape3d.py tp` (run in rig/, about 5 min; `FAST=1` for a 30 s look): a flat 20 mm tape in 3D with the same pose, camera and lens. The ring is the convex hull of the arm's cross-section, so it sits taut. The bone line is 15 mm off the arm's middle, so find the middle first or the front of the ring sinks into the arm. Loose end = spline through picture points `KN`; `LAM` keeps its printed face towards the camera.
+- `pipeline/tape_ink.py v69.png out.png`: real inch marks from the tape's true length, steel tips, three flat yellows, his ink, contact shadow on the muscle.
