@@ -387,3 +387,7 @@ Extra first step: `EL=0.221,0.030,1.120 WR=0.270,-0.046,0.952 python3 cel8_scene
 - Camera is low and close to the fist. Stop the muscle just short of the elbow so real upper-arm skin shows behind it, otherwise it looks like a flared sleeve.
 - Fist: forearm twist -112, palm shortened (HS=.86), thumb over the fingers (FIST, FISTS=L). Automatic ink loses finger lines, so handline.py gives the true finger edges and the final lines are smooth tapered strokes (STK in thumb_c.py).
 - Build: `. v59_env.sh`; `chain3d_b.py d3` (1 min); `handline.py hl`; `v59_body.sh` (3 min); `thumb_c.py out.png` (5 s).
+
+## v59 rejected ("way worse, go back")
+- v58 is the current forearm thumbnail again. Keep its camera, arm, fist and hair. The v59 low camera, short swollen muscle and re-posed fist were all changed at once and rejected: from now on change one thing at a time on v58.
+- Still open from before v59: he does not like the muscle fading into the skin on v58.
